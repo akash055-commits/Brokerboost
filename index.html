@@ -1,0 +1,2942 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BrokerBoost · Slides</title>
+    <link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f7f3ea'/><text x='50%25' y='62%25' font-family='Georgia,serif' font-size='22' font-weight='700' text-anchor='middle' fill='%23c2410c'>B</text></svg>" />
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #f7f3ea; overflow: hidden; }
+      #root { height: 100%; }
+      *, *::before, *::after { box-sizing: border-box; }
+      .bb-loading {
+        display: flex; align-items: center; justify-content: center;
+        height: 100vh; font-family: Georgia, serif; font-style: italic;
+        color: #7a7468; letter-spacing: 0.06em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div class="bb-loading">Loading slides…</div></div>
+
+    <script crossorigin src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/prop-types@15.8.1/prop-types.min.js"></script>
+    <script crossorigin src="https://unpkg.com/recharts@2.12.7/umd/Recharts.js"></script>
+    <script crossorigin src="https://unpkg.com/framer-motion@11.3.19/dist/framer-motion.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7.25.6/babel.min.js"></script>
+
+    <script type="text/babel" data-presets="env,react">
+      const { useEffect, useMemo, useRef, useState, useCallback } = React;
+      const {
+        BarChart, Bar, Line, XAxis, YAxis, CartesianGrid, Tooltip,
+        ResponsiveContainer, ComposedChart, LabelList, Cell,
+      } = Recharts;
+      const { motion, AnimatePresence } = (window.Motion || window.FramerMotion);
+
+      // BrokerBoostSlides.jsx
+// Full-screen slide deck variant of the BrokerBoost pitch.
+// One slide per section (12 slides). Navigation:
+//   ↓ / → / Space / PageDown / N  → next slide
+//   ↑ / ← / PageUp / P             → previous slide
+//   Home / End                       → first / last slide
+//   F                               → toggle fullscreen
+//   On-screen arrow buttons + dotted progress rail
+//
+// Drop into any React 18+ project. Requires:  npm i recharts framer-motion
+// Self-contained styles via a <style> tag — no Tailwind required.
+
+
+
+
+
+/* -------------------------------------------------------------------------- */
+/*  Data                                                                      */
+/* -------------------------------------------------------------------------- */
+
+const PROBLEMS = [
+  { tag: "PROBLEM 01", title: "Demand", headline: "New buyers are scarce.",
+    body: "Brokers compete for the same shrinking pool of inbound leads. Discovery on Housing, 99acres and Magicbricks is concentrated — most brokers receive a fraction of what their pipeline needs.",
+    accent: false },
+  { tag: "PROBLEM 02", title: "Supply", headline: "Right inventory is scarcer.",
+    body: "Even when buyers exist, matching them to listings that fit budget, locality and BHK is manual. Brokers waste hours every day chasing inventory across WhatsApp groups, listing portals and society contacts.",
+    accent: false },
+  { tag: "PROBLEM 03", title: "Speed", headline: "Both must happen now.",
+    body: "Buyers shortlist within 7 days, sellers expect calls within hours. The broker who responds first wins the deal — speed is the silent third axis on which every transaction is decided.",
+    accent: true },
+];
+
+const SOLUTIONS = [
+  { tag: "SOLUTION 01", title: "Demand", problem: "New buyers are scarce.",
+    headline: "Run your own demand engine.",
+    body: "Brokers run their own WhatsApp blasts and Meta campaigns directly from the BrokerBoost console — no agency, no waiting on a portal lead drip.",
+    pivot: "Then BrokerConnect taps every other broker on the network who already has a buyer for the inventory you hold.",
+    accent: false },
+  { tag: "SOLUTION 02", title: "Supply", problem: "Right inventory is scarcer.",
+    headline: "Source supply, not WhatsApp groups.",
+    body: "When a buyer is in hand, BrokerConnect surfaces matching listings across the network in seconds — filtered by budget, locality and BHK.",
+    pivot: "The same handshake works both ways: your supply and your demand both find counterparties on the same rail.",
+    accent: false },
+  { tag: "SOLUTION 03", title: "Xcelerate Revenue", problem: "Both must happen now.",
+    headline: "Demand × Supply = Velocity.",
+    body: "Solving demand alone is a feature. Solving supply alone is a feature. BrokerConnect resolves both sides in a single transaction — and that is what compresses the close.",
+    pivot: "Faster matching means faster closes. Faster closes mean more closes per broker, per month.",
+    accent: true },
+];
+
+const TIERS = [
+  { tag: "TIER 01 · PREMIUM", share: "5%",  title: "Premium brokers", count: "25K", range: "~₹15L / yr",
+    notes: ["High digital adoption", "Already buying Housing packages", "Marketing spend ~₹18K / mo"],
+    verdict: "Already paying us. Not the BrokerBoost target.", tone: "muted" },
+  { tag: "TIER 02 · MID",     share: "20%", title: "Mid-tier brokers", count: "2L",  range: "₹12L / yr",
+    notes: ["Growing digital presence", "Marketing spend ~₹10K / mo"],
+    verdict: "↳ The BrokerBoost beachhead.", tone: "accent" },
+  { tag: "TIER 03 · VOLUME",  share: "75%", title: "Volume brokers",  count: "7.7L", range: "₹1L / yr",
+    notes: ["Offline-dominant. WhatsApp groups", "Marketing spend ~₹1K / mo"],
+    verdict: "The Y2–Y3 expansion engine.", tone: "ink" },
+];
+
+const STREAMS = [
+  { key: "messaging", name: "Messaging",     headline: "WhatsApp + SMS blasts to broker's lead lists",
+    detail: "Top-up credits, no lock-in. Telco pass-through pricing.",
+    price: "₹2",   unit: "/ msg",     gm: 50, tag: "ACQUISITION" },
+  { key: "meta",      name: "Meta Ads",      headline: "Run Meta CPM campaigns from the broker's console",
+    detail: "Auto-creative + targeting. Pass-through media; we earn the layer above the network.",
+    price: "₹240", unit: "/ 1K imp",  gm: 25, tag: "ACQUISITION" },
+  { key: "ai",        name: "AI Creative",   headline: "Auto-generate listing brochures, reels, broker brand kits",
+    detail: "Stickiness tool. Margins expand 25% → 40% as API costs decline.",
+    price: "₹199", unit: "/ pack",    gm: 40, tag: "STICKINESS" },
+  { key: "connect",   name: "Broker Connect", headline: "₹200/side mutual co-broking handshake",
+    detail: "Pure software, bilateral lock-in. The 95% gross-margin engine.",
+    price: "₹400", unit: "/ connect", gm: 95, tag: "★ GP ENGINE" },
+];
+
+const TRAJECTORY = [
+  { year: "Year 1", revenue: 5.1,  gp: 2.85, gmPct: 55, brokers: 9800,  arpu: 1940, label: "Mid-tier beachhead lands." },
+  { year: "Year 2", revenue: 16.7, gp: 10.0, gmPct: 60, brokers: 28000, arpu: 4970, label: "Connect compounds. Tier-3 expansion begins." },
+  { year: "Year 3", revenue: 61.0, gp: 39.5, gmPct: 65, brokers: 65000, arpu: 7820, label: "Network-First mix dominates." },
+];
+
+const MOAT_STEPS = [
+  { n: "01", title: "List on Housing.com",     body: "Broker creates a verified business profile." },
+  { n: "02", title: "Verify identity + RERA",  body: "KYC, RERA, property checks clear." },
+  { n: "03", title: "Activate BrokerBoost",    body: "Console unlocks: messaging, ads, AI, Connect." },
+  { n: "04", title: "Spend → Convert → Lock",  body: "Audience-first → Network-first. Margin compounds." },
+];
+
+const RPL_CONFIG = {
+  housingRPL: 400,
+  weights: [0.35, 0.25, 0.28, 0.12], // WA, SMS, Meta, AI — must sum to 1
+  channels: [
+    { key: "wa",   name: "WhatsApp campaigns",   detail: "₹2/msg · 180 msgs/lead",  rpl: 360 },
+    { key: "sms",  name: "SMS campaigns",        detail: "₹1/msg · 600 msgs/lead",  rpl: 600 },
+    { key: "meta", name: "Meta / Facebook ads",  detail: "CPM ₹250 + 15% mgmt + lead form", rpl: 650 },
+    { key: "ai",   name: "AI Creatives + dist.", detail: "₹149/creative · 3.5 creatives/lead", rpl: 420 },
+  ],
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Slide registry                                                            */
+/* -------------------------------------------------------------------------- */
+
+const SLIDES = [
+  { id: "market",        num: "01", label: "The Market" },
+  { id: "segmentation",  num: "02", label: "Segmentation" },
+  { id: "problem",       num: "03", label: "The Problem" },
+  { id: "cover",         num: "04", label: "Cover" },
+  { id: "bb-product",    num: "05", label: "Product · Four Streams" },
+  { id: "solution",      num: "06", label: "The Solution" },
+  { id: "listing-gate",  num: "07", label: "The Listing Gate" },
+  { id: "rev-model",     num: "08", label: "Revenue Model" },
+  { id: "validation",    num: "09", label: "Market Validation" },
+  { id: "impact",        num: "10", label: "Business Impact" },
+  { id: "rpldefence",    num: "11", label: "RPL Defence" },
+  { id: "roadmap-gantt", num: "12", label: "Engineering Roadmap" },
+];
+
+/* -------------------------------------------------------------------------- */
+/*  Slide content components                                                  */
+/* -------------------------------------------------------------------------- */
+
+const Eyebrow = ({ num, kicker }) => (
+  <div className="bbs-eyebrow">
+    <span className="bbs-eyebrow-num">{num}</span>
+    <span className="bbs-eyebrow-kicker">{kicker}</span>
+    <span className="bbs-eyebrow-line" />
+  </div>
+);
+
+const SlideHeader = ({ num, kicker, title, sub }) => (
+  <header className="bbs-header">
+    <Eyebrow num={num} kicker={kicker} />
+    <h2 className="bbs-title">{title}</h2>
+    {sub && <p className="bbs-sub">{sub}</p>}
+  </header>
+);
+
+const Cover = () => (
+  <div className="bbs-stage bbs-cover">
+    <div className="bbs-cover-meta">
+      <span>Pitch · Confidential</span>
+      <span>BrokerBoost · 2026</span>
+    </div>
+    <h1 className="bbs-cover-title">
+      Broker<span className="bbs-cover-amp">Boost</span><span className="bbs-cover-period">.</span>
+    </h1>
+    <p className="bbs-cover-tagline">List it. Boost it. Close it.</p>
+  </div>
+);
+
+const Problem = () => (
+  <div className="bbs-stage">
+    <SlideHeader
+      num="03"
+      kicker="The Problem"
+      title={<>Every broker fights the <em>same three battles.</em></>}
+      sub="Walk into any broker's office in India and you will hear the same complaints — in the same order, in the same priority — irrespective of city, tier or vintage."
+    />
+    <div className="bbs-problems">
+      {PROBLEMS.map((p, i) => (
+        <motion.div
+          key={p.tag}
+          className={`bbs-problem ${p.accent ? "bbs-problem-accent" : ""}`}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1 + i * 0.1 }}
+        >
+          <div className="bbs-problem-tag">{p.tag}</div>
+          <div className="bbs-problem-num">0{i + 1}</div>
+          <h3 className="bbs-problem-title">{p.title}</h3>
+          <p className="bbs-problem-headline">{p.headline}</p>
+          <p className="bbs-problem-body">{p.body}</p>
+        </motion.div>
+      ))}
+    </div>
+    <div className="bbs-problem-footer">
+      <span className="mark">◆</span>
+      <p>
+        Demand, supply, speed. Solve <em>any one</em> and you have a feature.
+        Solve <em>all three together</em> and you have BrokerBoost.
+      </p>
+    </div>
+  </div>
+);
+
+const Solution = () => (
+  <div className="bbs-stage bbs-stage-solution">
+    <SlideHeader
+      num="06"
+      kicker="The Solution"
+      title={<>Three problems, <em>one rail.</em></>}
+      sub={<>The BrokerBoost console gives a broker their own demand engine. <em>BrokerConnect</em> turns the network of brokers into a two-sided handshake — every broker is both a demand source and a supply source for every other broker.</>}
+    />
+    <div className="bbs-solutions">
+      {SOLUTIONS.map((s, i) => {
+        const isX = s.title.startsWith("Xcelerate");
+        return (
+        <motion.div
+          key={s.tag}
+          className={`bbs-solution ${s.accent ? "bbs-solution-accent" : ""} ${isX ? "bbs-solution-xcelerate" : ""}`}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.1 + i * 0.1 }}
+        >
+          <div className="bbs-solution-tag">{s.tag}</div>
+          <div className="bbs-solution-num">0{i + 1}</div>
+          <h3 className="bbs-solution-title">
+            {isX ? (<><span className="bbs-x">X</span>celerate Revenue</>) : s.title}
+          </h3>
+          <div className="bbs-solution-problem">
+            <span>Problem</span>
+            <p>{s.problem}</p>
+          </div>
+          <p className="bbs-solution-headline">{s.headline}</p>
+          <p className="bbs-solution-body">{s.body}</p>
+          <p className="bbs-solution-pivot">
+            <span className="bbs-solution-pivot-mark">↳</span>
+            {s.pivot}
+          </p>
+        </motion.div>
+        );
+      })}
+    </div>
+    <div className="bbs-problem-footer">
+      <span className="mark">◆</span>
+      <p>
+        Two sides of every deal, one network. BrokerConnect compresses
+        <em> demand × supply × speed</em> into a single line item — and we earn
+        on every handshake.
+      </p>
+    </div>
+  </div>
+);
+
+const Market = () => (
+  <div className="bbs-stage">
+    <SlideHeader
+      num="01"
+      kicker="The Market"
+      title={<>India runs <em>on brokers.</em></>}
+      sub="A fragmented, digital-starved ecosystem of 10 lakh brokers handles 15 million transactions a year — and Housing already wins their inbound demand."
+    />
+    <div className="bbs-grid-4 bbs-grid-4--three">
+      <div className="bbs-stat bbs-stat-hero">
+        <div className="bbs-stat-eyebrow">TOTAL BROKERAGE MARKET</div>
+        <div className="bbs-stat-num">35K<sup>Cr</sup></div>
+        <div className="bbs-stat-label">India · annual</div>
+      </div>
+      <div className="bbs-stat">
+        <div className="bbs-stat-eyebrow">TAM · BROKERS</div>
+        <div className="bbs-stat-num">10<sup>L</sup></div>
+        <div className="bbs-stat-label">10,00,000 brokers across all tiers</div>
+      </div>
+      <div className="bbs-stat">
+        <div className="bbs-stat-eyebrow">DIGITAL SAM · T1+T2</div>
+        <div className="bbs-stat-num">₹2.4K<sup>Cr</sup></div>
+        <div className="bbs-stat-label">2L digitally addressable brokers</div>
+      </div>
+    </div>
+  </div>
+);
+
+const Segmentation = () => (
+  <div className="bbs-stage">
+    <SlideHeader num="02" kicker="Segmentation" title={<>Three tiers. <em>Three different jobs.</em></>} />
+    <div className="bbs-tiers">
+      {TIERS.map((t, i) => (
+        <motion.article
+          key={t.tag}
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.08 + i * 0.08 }}
+          className={`bbs-tier bbs-tier-${t.tone}`}
+        >
+          <div className="bbs-tier-top">
+            <span>{t.tag}</span>
+            <span className="bbs-tier-share">{t.share}</span>
+          </div>
+          <h3>{t.title}</h3>
+          <div className="bbs-tier-count">{t.count}</div>
+          <div className="bbs-tier-range">{t.range}</div>
+          <ul>{t.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+          <div className="bbs-tier-verdict">{t.verdict}</div>
+        </motion.article>
+      ))}
+    </div>
+  </div>
+);
+
+const Product = () => {
+  const [active, setActive] = useState("connect");
+  const stream = STREAMS.find((s) => s.key === active);
+  return (
+    <div className="bbs-stage">
+      <SlideHeader
+        num="05"
+        kicker="The Product"
+        title={<>Four streams. <em>One self-serve console.</em></>}
+        sub="Top-up credits, no lock-in. Brokers pay per send, per impression, per connect."
+      />
+      <div className="bbs-product">
+        <div className="bbs-product-tabs" role="tablist">
+          {STREAMS.map((s) => (
+            <button
+              key={s.key}
+              role="tab"
+              aria-selected={active === s.key}
+              className={`bbs-product-tab ${active === s.key ? "active" : ""}`}
+              onClick={() => setActive(s.key)}
+            >
+              <div className="tag">{s.tag}</div>
+              <div className="name">{s.name}</div>
+              <div className="meta">
+                <span>{s.price}<em> {s.unit}</em></span>
+                <span className="gm">{s.gm}% GM</span>
+              </div>
+              <div className="bar"><span style={{ width: `${s.gm}%` }} /></div>
+            </button>
+          ))}
+        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={stream.key}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.3 }}
+            className="bbs-product-detail"
+          >
+            <div>
+              <span className={`bbs-pill ${stream.key === "connect" ? "accent" : "ink"}`}>{stream.tag}</span>
+              <h3>{stream.name}</h3>
+              <p className="headline">{stream.headline}</p>
+              <p className="body">{stream.detail}</p>
+            </div>
+            <div className="bbs-product-stats">
+              <div className="bbs-product-stat">
+                <div className="num">{stream.price}<em>{stream.unit}</em></div>
+                <div className="lbl">Unit price</div>
+              </div>
+              <div className="bbs-product-stat accent">
+                <div className="num">{stream.gm}<em>%</em></div>
+                <div className="lbl">Gross margin</div>
+              </div>
+            </div>
+          </motion.div>
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+};
+
+const Moat = () => (
+  <div className="bbs-stage">
+    <SlideHeader
+      num="06"
+      kicker="The Moat"
+      title={<>The <em>Listing Gate.</em></>}
+      sub="BrokerBoost is not a standalone product. It sits on top of the Housing listing — every broker must pass through us first."
+    />
+    <ol className="bbs-moat">
+      {MOAT_STEPS.map((s, i) => (
+        <motion.li key={s.n}
+          initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 + i * 0.08 }}>
+          <div className="num">{s.n}</div>
+          <div className="body">
+            <h4>{s.title}</h4>
+            <p>{s.body}</p>
+          </div>
+          {i < MOAT_STEPS.length - 1 && <div className="arrow">→</div>}
+        </motion.li>
+      ))}
+    </ol>
+    <div className="bbs-moat-quote">
+      <span className="mark">“</span>
+      <p>
+        Accelerant, <em>not replacement.</em> Every BrokerBoost user is, by definition, an active
+        Housing customer first — making the product additive to ARPU, not cannibalistic.
+      </p>
+    </div>
+  </div>
+);
+
+const Y1_STREAMS = [
+  { key: "msg",     icon: "✉",  name: "Messaging",       note: "Audience-First + Multi-Product",          active: 2900, arpu: 3800, rev: 1.32, cogs: 0.66, gp: 0.66, gm: 50,  tone: "warn"    },
+  { key: "meta",    icon: "▣",  name: "Meta Ads",        note: "Audience-First — high churn, thin margin", active: 2400, arpu: 5200, rev: 1.50, cogs: 1.12, gp: 0.37, gm: 25,  tone: "bad"     },
+  { key: "ai",      icon: "✦",  name: "AI Creatives",    note: "Creative-First — stickiness tool",         active: 2800, arpu: 1580, rev: 0.53, cogs: 0.40, gp: 0.13, gm: 25,  tone: "bad"     },
+  { key: "connect", icon: "◇",  name: "Broker Connect",  note: "Network-First — the GP engine",            active: 4900, arpu: 3050, rev: 1.79, cogs: 0.09, gp: 1.70, gm: 95,  tone: "ok"      },
+];
+const Y1_TOTAL = { active: 9800, arpu: 1980, rev: 5.14, cogs: 2.27, gp: 2.86, gm: 55 };
+
+const Y1Econ = () => {
+  const fmtCr = (n) => `₹${n.toFixed(2)} Cr`;
+  // Compute revenue & GP shares for the inline bar visualisation
+  const maxRev = Math.max(...Y1_STREAMS.map((s) => s.rev));
+  return (
+    <div className="bbs-stage bbs-stage-y1">
+      <SlideHeader
+        num="07"
+        kicker="Year 1 Economics"
+        title={<>Connect drives <em>54% of GP</em> on 35% of revenue.</>}
+        sub="Stream-by-stream Y1 P&L on retention-adjusted active brokers (9,800 avg). Meta and AI exist for acquisition and stickiness — Connect is where the gross profit lives."
+      />
+
+      <div className="bbs-y1">
+        {/* Top metric strip */}
+        <div className="bbs-y1-metrics">
+          <div className="bbs-y1-metric">
+            <div className="lbl">Gross revenue</div>
+            <div className="num">₹5.14<span className="unit">Cr</span></div>
+            <div className="sub">9,800 avg active · ₹1,980 blended ARPU</div>
+          </div>
+          <div className="bbs-y1-metric">
+            <div className="lbl">Total COGS</div>
+            <div className="num bad">₹2.27<span className="unit">Cr</span></div>
+            <div className="sub">Meta + AI account for 67% of cost</div>
+          </div>
+          <div className="bbs-y1-metric ok">
+            <div className="lbl">Gross profit</div>
+            <div className="num">₹2.86<span className="unit">Cr</span></div>
+            <div className="sub">Connect alone delivers ₹1.70 Cr</div>
+          </div>
+          <div className="bbs-y1-metric hot">
+            <div className="lbl">Blended margin</div>
+            <div className="num">55<span className="unit">%</span></div>
+            <div className="sub">+5pp vs Housing.com · room to widen</div>
+          </div>
+        </div>
+
+        {/* Stream-level breakdown */}
+        <div className="bbs-y1-table">
+          <div className="bbs-y1-table-head">
+            <span>Stream revenue breakdown — Year 1</span>
+            <span className="hint">retention-adjusted · avg active pool basis</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Stream</th>
+                <th>Avg active</th>
+                <th>ARPU/mo</th>
+                <th>Revenue</th>
+                <th>COGS</th>
+                <th>Gross profit</th>
+                <th className="bar-col">Rev → GP</th>
+                <th>GM</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Y1_STREAMS.map((s) => {
+                const revPct = (s.rev / maxRev) * 100;
+                const gpPct  = (s.gp  / maxRev) * 100;
+                return (
+                  <tr key={s.key}>
+                    <td>
+                      <div className="st">
+                        <span className={`st-ico tone-${s.tone}`}>{s.icon}</span>
+                        <div>
+                          <div className="st-name">{s.name}</div>
+                          <div className="st-note">{s.note}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{s.active.toLocaleString("en-IN")}</td>
+                    <td>₹{s.arpu.toLocaleString("en-IN")}</td>
+                    <td className="num">{fmtCr(s.rev)}</td>
+                    <td className="num bad">{fmtCr(s.cogs)}</td>
+                    <td className="num ok">{fmtCr(s.gp)}</td>
+                    <td className="bar-col">
+                      <div className="bbs-y1-bar">
+                        <div className="bbs-y1-bar-rev" style={{ width: `${revPct}%` }} />
+                        <div className="bbs-y1-bar-gp"  style={{ width: `${gpPct}%`  }} />
+                      </div>
+                    </td>
+                    <td><span className={`bbs-y1-pill tone-${s.tone}`}>{s.gm}%</span></td>
+                  </tr>
+                );
+              })}
+              <tr className="total">
+                <td><b>Total — Year 1</b></td>
+                <td><b>{Y1_TOTAL.active.toLocaleString("en-IN")}</b></td>
+                <td><b>₹{Y1_TOTAL.arpu.toLocaleString("en-IN")}</b></td>
+                <td className="num"><b>{fmtCr(Y1_TOTAL.rev)}</b></td>
+                <td className="num bad"><b>{fmtCr(Y1_TOTAL.cogs)}</b></td>
+                <td className="num ok"><b>{fmtCr(Y1_TOTAL.gp)}</b></td>
+                <td className="bar-col">
+                  <div className="bbs-y1-legend">
+                    <span><i className="dot rev" /> Revenue</span>
+                    <span><i className="dot gp"  /> Gross profit</span>
+                  </div>
+                </td>
+                <td><span className="bbs-y1-pill blended">{Y1_TOTAL.gm}%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        {/* Conclusion strip */}
+        <div className="bbs-y1-conclusion">
+          <span className="bbs-y1-conclusion-mark">◆</span>
+          <p>
+            <b>The Connect paradox.</b> Connect is <em>35% of revenue</em> but{" "}
+            <em>54% of gross profit</em>. Every rupee of Connect revenue keeps 95 paise.
+            Meta and AI Creatives are <b>acquisition and retention tools</b>, not GP engines —
+            the entire margin story compounds as Audience-First brokers convert to Network-First.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Trajectory = () => (
+  <div className="bbs-stage">
+    <SlideHeader
+      num="08"
+      kicker="Trajectory"
+      title={<>From <em>₹5 Cr</em> to <em>₹61 Cr</em> in 3 years.</>}
+      sub="A mix-shift story — every audience-first broker we convert to network-first adds 70pp to their margin contribution."
+    />
+    <div className="bbs-traj-top">
+      <div className="bbs-stat bbs-stat-accent compact">
+        <div className="bbs-stat-num">12<sup>×</sup></div>
+        <div className="bbs-stat-label">Revenue trajectory · Y1 → Y3</div>
+      </div>
+      <div className="bbs-stat compact">
+        <div className="bbs-stat-num">+10<sup>pp</sup></div>
+        <div className="bbs-stat-label">Blended GM expansion · 55% → 65%</div>
+      </div>
+      <div className="bbs-stat compact">
+        <div className="bbs-stat-num">₹39.5<sup>Cr</sup></div>
+        <div className="bbs-stat-label">Year 3 gross profit</div>
+      </div>
+    </div>
+    <div className="bbs-traj-chart">
+      <ResponsiveContainer width="100%" height="100%">
+        <ComposedChart data={TRAJECTORY} margin={{ top: 24, right: 32, left: 8, bottom: 8 }}>
+          <defs>
+            <linearGradient id="s-rev" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#c2410c" stopOpacity={0.85} />
+              <stop offset="100%" stopColor="#c2410c" stopOpacity={0.55} />
+            </linearGradient>
+            <linearGradient id="s-gp" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1a1a1a" stopOpacity={0.9} />
+              <stop offset="100%" stopColor="#1a1a1a" stopOpacity={0.65} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="#e6e1d6" vertical={false} />
+          <XAxis dataKey="year" stroke="#1a1a1a" tick={{ fontSize: 13, fontWeight: 600 }} />
+          <YAxis yAxisId="left" stroke="#7a7468" tick={{ fontSize: 12 }} tickFormatter={(v) => `₹${v}Cr`} />
+          <YAxis yAxisId="right" orientation="right" domain={[40, 80]} stroke="#7a7468" tick={{ fontSize: 12 }} tickFormatter={(v) => `${v}%`} />
+          <Tooltip
+            contentStyle={{ background: "#fffcf6", border: "1px solid #1a1a1a", borderRadius: 0, fontFamily: "Inter Tight, sans-serif" }}
+            formatter={(v, n) => {
+              if (n === "gmPct") return [`${v}%`, "GM"];
+              return [`₹${v} Cr`, n === "revenue" ? "Revenue" : "Gross Profit"];
+            }}
+          />
+          <Bar yAxisId="left" dataKey="revenue" fill="url(#s-rev)" radius={[4, 4, 0, 0]} barSize={56} animationDuration={1200}>
+            <LabelList dataKey="revenue" position="top" formatter={(v) => `₹${v}Cr`} style={{ fill: "#c2410c", fontWeight: 700, fontSize: 13 }} />
+          </Bar>
+          <Bar yAxisId="left" dataKey="gp" fill="url(#s-gp)" radius={[4, 4, 0, 0]} barSize={36} animationDuration={1200}>
+            <LabelList dataKey="gp" position="top" formatter={(v) => `₹${v}Cr`} style={{ fill: "#1a1a1a", fontWeight: 600, fontSize: 12 }} />
+          </Bar>
+          <Line yAxisId="right" dataKey="gmPct" stroke="#c2410c" strokeWidth={2.5}
+            dot={{ r: 6, fill: "#fffcf6", stroke: "#c2410c", strokeWidth: 2.5 }} animationDuration={1400}>
+            <LabelList dataKey="gmPct" position="top" formatter={(v) => `${v}% GM`} style={{ fill: "#1a1a1a", fontWeight: 700, fontSize: 11 }} />
+          </Line>
+        </ComposedChart>
+      </ResponsiveContainer>
+    </div>
+  </div>
+);
+
+
+const fmtINR = (n) => {
+  if (n >= 10000000) return "₹" + (n / 10000000).toFixed(2) + " Cr";
+  if (n >= 100000)   return "₹" + (n / 100000).toFixed(1)  + " L";
+  return "₹" + Math.round(n).toLocaleString("en-IN");
+};
+const fmtRPL = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
+
+const RPLDefence = () => {
+  const [spend, setSpend] = useState(10000000); // ₹1 Cr default
+
+  const calc = useMemo(() => {
+    const { housingRPL, weights, channels } = RPL_CONFIG;
+    const totalLeads = Math.round(spend / housingRPL);
+    const blendedRPL = Math.round(channels.reduce((s, c, i) => s + c.rpl * weights[i], 0));
+    const bbCost = blendedRPL * totalLeads;
+    const extra = bbCost - spend;
+    const pct = Math.round((blendedRPL - housingRPL) / housingRPL * 100);
+    const rows = channels.map((c, i) => {
+      const leads = Math.round(totalLeads * weights[i]);
+      const cost = c.rpl * leads;
+      const chPct = Math.round((c.rpl - housingRPL) / housingRPL * 100);
+      return { ...c, leads, cost, pct: chPct, weight: weights[i] };
+    });
+    return { totalLeads, blendedRPL, bbCost, extra, pct, rows };
+  }, [spend]);
+
+  const maxRPL = Math.max(RPL_CONFIG.housingRPL, ...RPL_CONFIG.channels.map(c => c.rpl), calc.blendedRPL) * 1.05;
+
+  return (
+    <div className="bbs-stage bbs-stage-rpl">
+      <SlideHeader
+        num="11"
+        kicker="RPL Defence"
+        title={<>Why this <em>doesn't cannibalize</em> Housing.</>}
+      />
+
+      {/* Slider + 4-metric live strip */}
+      <div className="bbs-rpl-control">
+        <div className="bbs-rpl-slider">
+          <div className="bbs-rpl-slider-row">
+            <span className="bbs-rpl-slider-label">Annual Housing.com spend</span>
+            <span className="bbs-rpl-slider-value">{fmtINR(spend)}</span>
+          </div>
+          <input
+            type="range" min={2500000} max={20000000} step={500000}
+            value={spend} onChange={(e) => setSpend(parseInt(e.target.value))}
+            className="bbs-rpl-range"
+            aria-label="Annual Housing.com spend"
+            style={{
+              background: `linear-gradient(to right, var(--accent) 0%, var(--accent) ${((spend - 2500000) / (20000000 - 2500000)) * 100}%, rgba(26,26,26,0.08) ${((spend - 2500000) / (20000000 - 2500000)) * 100}%, rgba(26,26,26,0.08) 100%)`
+            }}
+          />
+          <div className="bbs-rpl-slider-row bbs-rpl-slider-foot">
+            <span>{calc.totalLeads.toLocaleString("en-IN")} leads / yr at ₹400 RPL</span>
+            <span>drag to scenario-test</span>
+          </div>
+        </div>
+
+        <div className="bbs-rpl-metrics">
+          <div className="bbs-rpl-metric ok">
+            <div className="m-label">Housing RPL</div>
+            <div className="m-num">₹400</div>
+            <div className="m-sub">Baseline</div>
+          </div>
+          <div className="bbs-rpl-metric danger">
+            <div className="m-label">BrokerBoost blended RPL</div>
+            <div className="m-num">{fmtRPL(calc.blendedRPL)}</div>
+            <div className="m-sub">All 4 channels weighted</div>
+          </div>
+          <div className="bbs-rpl-metric danger">
+            <div className="m-label">Premium per lead</div>
+            <div className="m-num">+{fmtRPL(calc.blendedRPL - RPL_CONFIG.housingRPL)}</div>
+            <div className="m-sub">+{calc.pct}% costlier</div>
+          </div>
+          <div className="bbs-rpl-metric danger">
+            <div className="m-label">Extra cost · same volume</div>
+            <div className="m-num">+{fmtINR(calc.extra)}</div>
+            <div className="m-sub">{fmtINR(spend)} → {fmtINR(calc.bbCost)}</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Two-pane: channel table | RPL bar chart */}
+      <div className="bbs-rpl-panes">
+        <div className="bbs-rpl-pane">
+          <div className="bbs-rpl-pane-head">Channel breakdown · cost to replicate volume</div>
+          <table className="bbs-rpl-table">
+            <thead>
+              <tr>
+                <th>Channel</th>
+                <th>Mix</th>
+                <th>Leads</th>
+                <th>RPL</th>
+                <th>vs ₹400</th>
+              </tr>
+            </thead>
+            <tbody>
+              {calc.rows.map((r) => (
+                <tr key={r.key}>
+                  <td>
+                    <div className="ch-name">{r.name}</div>
+                    <div className="ch-detail">{r.detail}</div>
+                  </td>
+                  <td>{Math.round(r.weight * 100)}%</td>
+                  <td>{r.leads.toLocaleString("en-IN")}</td>
+                  <td className="rpl">{fmtRPL(r.rpl)}</td>
+                  <td className={r.pct <= 12 ? "ok" : r.pct <= 75 ? "warn" : "danger"}>
+                    {r.pct >= 0 ? "+" : ""}{r.pct}%
+                  </td>
+                </tr>
+              ))}
+              <tr className="total">
+                <td>
+                  <div className="ch-name">Blended total</div>
+                  <div className="ch-detail">Weighted across 4 channels</div>
+                </td>
+                <td>100%</td>
+                <td>{calc.totalLeads.toLocaleString("en-IN")}</td>
+                <td className="rpl danger">{fmtRPL(calc.blendedRPL)}</td>
+                <td className="danger">+{calc.pct}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div className="bbs-rpl-pane">
+          <div className="bbs-rpl-pane-head">RPL by channel · same scale</div>
+          <div className="bbs-rpl-bars">
+            {[
+              { label: "Housing.com", rpl: RPL_CONFIG.housingRPL, tone: "ok" },
+              ...RPL_CONFIG.channels.map(c => ({ label: c.name, rpl: c.rpl, tone: c.rpl <= 450 ? "ok" : c.rpl <= 700 ? "warn" : "danger" })),
+              { label: "BrokerBoost blended", rpl: calc.blendedRPL, tone: "danger", strong: true },
+            ].map((b) => (
+              <div className={`bbs-rpl-bar ${b.tone}${b.strong ? " strong" : ""}`} key={b.label}>
+                <div className="bar-label">{b.label}</div>
+                <div className="bar-track">
+                  <div className="bar-fill" style={{ width: `${(b.rpl / maxRPL) * 100}%` }} />
+                </div>
+                <div className="bar-val">{fmtRPL(b.rpl)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Dynamic conclusion ribbon */}
+      <div className="bbs-problem-footer">
+        <span className="mark">◆</span>
+        <p>
+          To replicate <b>{calc.totalLeads.toLocaleString("en-IN")}</b> leads from a {fmtINR(spend)} Housing package,
+          a Tier-1 broker would spend <b>{fmtINR(calc.bbCost)}</b> on BrokerBoost — <em>+{calc.pct}% costlier</em>.
+          BrokerBoost is for the <em>9.5L brokers</em> who cannot afford a package, not the 50K who already have one.
+        </p>
+      </div>
+    </div>
+  );
+};
+
+
+
+
+/* -------------------------------------------------------------------------- */
+/*  Slide 10 — GTM Digital-Only Go-Live Strategy                               */
+/* -------------------------------------------------------------------------- */
+
+const GTM_CHANNELS = [
+  { key: "google", name: "Google Search", share: "40%", detail: "Target 'broker in [city]' — high-intent. GMB profiles 3.5★+", brokers: 200 },
+  { key: "meta", name: "Meta Broker Ads", share: "30%", detail: "FB/IG Real Estate category + Housing.com lookalike", brokers: 350 },
+  { key: "wa", name: "WA Campaign", share: "15%", detail: "WA Business account holders = digital-intent signal", brokers: 80 },
+  { key: "portal", name: "Portal Retarget", share: "15%", detail: "Active on 99acres/MBricks — retarget via Meta pixel", brokers: 80 },
+];
+
+const GTM = () => (
+  <div className="bbs-stage bbs-stage-gtm">
+    <SlideHeader
+      num="10"
+      kicker="GTM · Digital-Only"
+      title={<>Go-live strategy. <em>Zero field sales.</em></>}
+      sub="1P Housing Base · TAM 2L · Revenue = Transacting Brokers × ARPU. Only 6% of activated brokers top-up credits (transact). M3 monthly ₹7.5L is honest early ramp — ARR hits ₹5.1 Cr at M12."
+    />
+
+    <div className="bbs-gtm">
+      {/* 1P Housing Base */}
+      <div className="bbs-gtm-section">
+        <div className="bbs-gtm-sechead">
+          <span className="bbs-gtm-num">①</span>
+          <h3>1P Housing Base — Outreach → Activation → Transaction</h3>
+        </div>
+        <div className="bbs-gtm-subhead">1 Lakh free broker pool — 3-year Housing.com DB · Reach: near-zero cost via WA DLT sender</div>
+
+        <div className="bbs-gtm-kpis">
+          <div className="bbs-gtm-kpi">
+            <div className="bbs-gtm-kpi-val">1,857</div>
+            <div className="bbs-gtm-kpi-lbl">Activated brokers</div>
+            <div className="bbs-gtm-kpi-sub">Cumulative end M3</div>
+          </div>
+          <div className="bbs-gtm-kpi">
+            <div className="bbs-gtm-kpi-val accent">111</div>
+            <div className="bbs-gtm-kpi-lbl">Transacting brokers</div>
+            <div className="bbs-gtm-kpi-sub">6% of activated</div>
+          </div>
+          <div className="bbs-gtm-kpi">
+            <div className="bbs-gtm-kpi-val">₹4,200</div>
+            <div className="bbs-gtm-kpi-lbl">ARPU / month</div>
+            <div className="bbs-gtm-kpi-sub">Blended across streams</div>
+          </div>
+          <div className="bbs-gtm-kpi accent">
+            <div className="bbs-gtm-kpi-val">₹4.7L</div>
+            <div className="bbs-gtm-kpi-lbl">Monthly revenue</div>
+            <div className="bbs-gtm-kpi-sub">111 × ₹4,200</div>
+          </div>
+        </div>
+      </div>
+
+      {/* New Brokers — Digital Only */}
+      <div className="bbs-gtm-section">
+        <div className="bbs-gtm-sechead">
+          <span className="bbs-gtm-num">②</span>
+          <h3>New Brokers — Digital Only <span className="bbs-gtm-tam">(TAM: 2L)</span></h3>
+        </div>
+        <div className="bbs-gtm-subhead">Verifiable online presence: Google My Business, Meta page, 99acres/MagicBricks listing</div>
+
+        <div className="bbs-gtm-kpis">
+          <div className="bbs-gtm-kpi">
+            <div className="bbs-gtm-kpi-val">1,023</div>
+            <div className="bbs-gtm-kpi-lbl">Activated brokers</div>
+            <div className="bbs-gtm-kpi-sub">Cumulative end M3</div>
+          </div>
+          <div className="bbs-gtm-kpi">
+            <div className="bbs-gtm-kpi-val accent">61</div>
+            <div className="bbs-gtm-kpi-lbl">Transacting brokers</div>
+            <div className="bbs-gtm-kpi-sub">6% of activated</div>
+          </div>
+          <div className="bbs-gtm-kpi">
+            <div className="bbs-gtm-kpi-val">₹4,700</div>
+            <div className="bbs-gtm-kpi-lbl">ARPU / month</div>
+            <div className="bbs-gtm-kpi-sub">Blended across streams</div>
+          </div>
+          <div className="bbs-gtm-kpi accent">
+            <div className="bbs-gtm-kpi-val">₹2.9L</div>
+            <div className="bbs-gtm-kpi-lbl">Monthly revenue</div>
+            <div className="bbs-gtm-kpi-sub">61 × ₹4,700</div>
+          </div>
+        </div>
+
+        <div className="bbs-gtm-channels">
+          {GTM_CHANNELS.map((c) => (
+            <div className="bbs-gtm-channel" key={c.key}>
+              <div className="bbs-gtm-ch-top">
+                <span className="bbs-gtm-ch-name">{c.name}</span>
+                <span className="bbs-gtm-ch-share">{c.share}</span>
+              </div>
+              <div className="bbs-gtm-ch-bar"><span style={{ width: c.share }} /></div>
+              <div className="bbs-gtm-ch-detail">{c.detail}</div>
+              <div className="bbs-gtm-ch-brokers">~{c.brokers} brokers</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Total M3 Revenue */}
+      <div className="bbs-gtm-rev">
+        <div className="bbs-gtm-sechead">
+          <span className="bbs-gtm-num">③</span>
+          <h3>Revenue — Month 3</h3>
+        </div>
+        <div className="bbs-gtm-rev-grid">
+          <div className="bbs-gtm-rev-card">
+            <div className="lbl">1P Brokers</div>
+            <div className="val">₹4.7L</div>
+            <div className="sub">111 transacting × ₹4,200 ARPU</div>
+          </div>
+          <div className="bbs-gtm-rev-card">
+            <div className="lbl">Market Brokers</div>
+            <div className="val">₹2.9L</div>
+            <div className="sub">61 transacting × ₹4,700 ARPU</div>
+          </div>
+          <div className="bbs-gtm-rev-card accent">
+            <div className="lbl">Total M3</div>
+            <div className="val">₹7.5L/mo</div>
+            <div className="sub">M3 is early ramp · Y1 ARR = ₹5.1 Cr</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div className="bbs-problem-footer">
+      <span className="mark">◆</span>
+      <p>
+        Broker acquisition trajectory — churn-adjusted activated pool. 6% transact = revenue base.
+        Digital-only from day one. No field sales.
+      </p>
+    </div>
+  </div>
+);
+
+
+/* -------------------------------------------------------------------------- */
+/*  Slide 11 — Unit Economics                                                  */
+/* -------------------------------------------------------------------------- */
+
+const UnitEcon = () => (
+  <div className="bbs-stage bbs-stage-unitecon">
+    <SlideHeader
+      num="11"
+      kicker="Unit Economics"
+      title={<>CAC · LTV · Payback · <em>The 6% Rule.</em></>}
+      sub="₹700 CAC per activated broker. Only 6% of activated brokers top-up credits. Effective CAC per paying broker = ₹700 ÷ 6% = ₹11,667."
+    />
+
+    <div className="bbs-ue">
+      {/* Funnel */}
+      <div className="bbs-ue-funnel-wrap">
+        <div className="bbs-ue-funnel-title">Activation funnel — from reach to revenue</div>
+        <div className="bbs-ue-funnel">
+          {[
+            { pct: "100%", label: "Brokers Reached", sub: "100" },
+            { pct: "~9%", label: "Open / Click", sub: "~9" },
+            { pct: "~13% of opens", label: "Activated", sub: "~1.2" },
+            { pct: "6% of activated", label: "Credit Top-Up", sub: "~0.07" },
+          ].map((s, i) => (
+            <div className="bbs-ue-fstep" key={i}>
+              <div className="bbs-ue-fstep-pct">{s.pct}</div>
+              <div className="bbs-ue-fstep-lbl">{s.label}</div>
+              <div className="bbs-ue-fstep-sub">{s.sub}</div>
+              {i < 3 && <div className="bbs-ue-fstep-arrow">▼</div>}
+            </div>
+          ))}
+        </div>
+        <div className="bbs-ue-netpay">
+          Net paying rate from outreach: <b>~0.07 per 100 reached = 0.07%</b>
+        </div>
+      </div>
+
+      {/* Metrics grid */}
+      <div className="bbs-ue-grid">
+        <div className="bbs-ue-card bbs-ue-card-cac">
+          <div className="bbs-ue-card-icon">₹</div>
+          <div className="bbs-ue-card-body">
+            <div className="bbs-ue-card-lbl">CAC per activated broker</div>
+            <div className="bbs-ue-card-val">₹700</div>
+            <div className="bbs-ue-card-sub">
+              1P (WhatsApp DLT): WA message ~₹0 (own channel) + onboarding + attribution
+            </div>
+            <div className="bbs-ue-card-sub">
+              Market (Google+Meta): CPC ₹200–400 + CPM ₹180/1K imp + landing page
+            </div>
+          </div>
+        </div>
+
+        <div className="bbs-ue-card bbs-ue-card-eff">
+          <div className="bbs-ue-card-icon">⚡</div>
+          <div className="bbs-ue-card-body">
+            <div className="bbs-ue-card-lbl">Effective CAC per <em>paying</em> broker</div>
+            <div className="bbs-ue-card-val accent">₹11,667</div>
+            <div className="bbs-ue-card-sub">₹700 ÷ 6% who transact</div>
+          </div>
+        </div>
+
+        <div className="bbs-ue-card bbs-ue-card-ltv">
+          <div className="bbs-ue-card-icon">∞</div>
+          <div className="bbs-ue-card-body">
+            <div className="bbs-ue-card-lbl">LTV (gross profit) per transacting broker</div>
+            <div className="bbs-ue-card-val ok">₹75,500</div>
+            <div className="bbs-ue-card-sub">ARPU ₹4,200 × 62% GM × ~29 mo avg tenure</div>
+            <div className="bbs-ue-card-sub">LTV (revenue): ₹1.22L · LTV:CAC = <b>6.5×</b></div>
+          </div>
+        </div>
+
+        <div className="bbs-ue-card bbs-ue-card-payback">
+          <div className="bbs-ue-card-icon">⏱</div>
+          <div className="bbs-ue-card-body">
+            <div className="bbs-ue-card-lbl">CAC Payback</div>
+            <div className="bbs-ue-card-val">4.5 <span className="unit">months</span></div>
+            <div className="bbs-ue-card-sub">₹11,667 ÷ ₹2,604/mo GP</div>
+            <div className="bbs-ue-card-sub">Monthly GP/broker: ₹4,200 × 62% = ₹2,604</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="bbs-ue-churn-row">
+        <div className="bbs-ue-churn-item">
+          <span className="lbl">Monthly churn</span>
+          <span className="val">3.5%</span>
+          <span className="sub">Transacting brokers are stickier</span>
+        </div>
+        <div className="bbs-ue-churn-item">
+          <span className="lbl">Avg tenure</span>
+          <span className="val">~29 mo</span>
+          <span className="sub">1 ÷ 3.5% churn</span>
+        </div>
+        <div className="bbs-ue-churn-item">
+          <span className="lbl">Gross margin</span>
+          <span className="val">62%</span>
+          <span className="sub">Weighted avg across streams</span>
+        </div>
+        <div className="bbs-ue-churn-item">
+          <span className="lbl">LTV:CAC</span>
+          <span className="val ok">6.5×</span>
+          <span className="sub">₹75,500 ÷ ₹11,667</span>
+        </div>
+      </div>
+    </div>
+
+    <div className="bbs-problem-footer">
+      <span className="mark">◆</span>
+      <p>
+        Digital-only CAC at ₹700 is <em>less than one Housing listing package</em>.
+        LTV:CAC of 6.5× and 4.5-month payback make this a no-brainer for every marginal broker.
+      </p>
+    </div>
+  </div>
+);
+
+
+/* -------------------------------------------------------------------------- */
+/*  Slide 12 — 3-Year ARR Projection                                           */
+/* -------------------------------------------------------------------------- */
+
+const ARR_YEARS = [
+  {
+    year: "Year 1", arr: "₹5.1 Cr", rate: "₹42.5L/mo", paying: "~425", activated: "~14.8K",
+    arpu: "₹4,200→₹4,860", churn: "4.5%→4%",
+  },
+  {
+    year: "Year 2", arr: "₹11.1 Cr", rate: "₹92.4L/mo", paying: "~1,680", activated: "~28K",
+    arpu: "₹5,500", churn: "3.5%",
+  },
+  {
+    year: "Year 3", arr: "₹41.5 Cr", rate: "₹345L/mo", paying: "~4,800", activated: "~80K",
+    arpu: "₹7,200", churn: "2.5%",
+  },
+];
+
+const ARR_QUARTERS = [
+  { q: "Q1", activated: "~3,780", transacting: "~227", arpu: "₹4,200", rev: "₹9.5L", arr: "₹1.1 Cr" },
+  { q: "Q2", activated: "~7,500", transacting: "~450", arpu: "₹4,380", rev: "₹19.7L", arr: "₹2.4 Cr" },
+  { q: "Q3", activated: "~11,000", transacting: "~660", arpu: "₹4,560", rev: "₹30.1L", arr: "₹3.6 Cr" },
+  { q: "Q4", activated: "~14,830", transacting: "~890", arpu: "₹4,860", rev: "₹43.2L", arr: "₹5.2 Cr" },
+];
+
+const ARRProjection = () => (
+  <div className="bbs-stage bbs-stage-arr">
+    <SlideHeader
+      num="12"
+      kicker="3-Year ARR Projection"
+      title={<>From <em>₹5 Cr</em> to <em>₹41.5 Cr</em> in 3 years.</>}
+      sub="Activated Brokers × 6% Transacting × ARPU. ARR = M12 Run-Rate × 12. Not cumulative revenue."
+    />
+
+    <div className="bbs-arr">
+      {/* Year cards */}
+      <div className="bbs-arr-years">
+        {ARR_YEARS.map((y, i) => (
+          <div className={`bbs-arr-year ${i === 2 ? "accent" : ""}`} key={y.year}>
+            <div className="bbs-arr-yr-label">{y.year}</div>
+            <div className="bbs-arr-yr-val">{y.arr}</div>
+            <div className="bbs-arr-yr-sub">ARR</div>
+            <div className="bbs-arr-yr-rate">{y.rate}</div>
+            <div className="bbs-arr-yr-details">
+              <div><span>{y.paying}</span> paying</div>
+              <div><span>{y.activated}</span> activated</div>
+              <div>ARPU <span>{y.arpu}</span></div>
+              <div>Churn <span>{y.churn}</span></div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Quarterly build table */}
+      <div className="bbs-arr-table-wrap">
+        <div className="bbs-arr-table-head">Year-by-Year Build — Activated Brokers × 6% Transacting × ARPU</div>
+        <table className="bbs-arr-table">
+          <thead>
+            <tr>
+              <th>Quarter</th>
+              <th>Activated (cum)</th>
+              <th>Transacting (6%)</th>
+              <th>ARPU/mo</th>
+              <th>Monthly Rev</th>
+              <th>ARR (run-rate)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ARR_QUARTERS.map((r) => (
+              <tr key={r.q}>
+                <td><b>{r.q}</b></td>
+                <td>{r.activated}</td>
+                <td>{r.transacting}</td>
+                <td className="num">{r.arpu}</td>
+                <td className="num">{r.rev}</td>
+                <td className="num arr">{r.arr}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* ARR progression visual */}
+      <div className="bbs-arr-prog">
+        {ARR_YEARS.map((y) => {
+          const val = parseFloat(y.arr.replace(/[₹Cr ]/g, ""));
+          const pct = (val / 41.5) * 100;
+          return (
+            <div className="bbs-arr-prog-row" key={y.year}>
+              <span className="bbs-arr-prog-lbl">{y.year}</span>
+              <div className="bbs-arr-prog-track">
+                <div className="bbs-arr-prog-fill" style={{ width: `${pct}%` }}>
+                  <span>{y.arr}</span>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Key assumptions */}
+      <div className="bbs-arr-assumptions">
+        <div className="bbs-arr-assum-head">Key Assumptions</div>
+        <div className="bbs-arr-assum-grid">
+          <div>• 6% of activated brokers = transacting (credit top-up)</div>
+          <div>• CAC = ₹700 per activated broker (digital only)</div>
+          <div>• ARPU per transacting broker: Y1 ₹4,200 → Y3 ₹7,200</div>
+          <div>• Churn on transacting brokers: Y1 4.5% → Y3 2.5%</div>
+          <div>• Y2 activated base: ~28K · Y3: ~80K</div>
+          <div>• LTV:CAC = 6.5× · Payback: 4.5 months</div>
+        </div>
+      </div>
+    </div>
+
+    <div className="bbs-problem-footer">
+      <span className="mark">◆</span>
+      <p>
+        ARR ≠ Cumulative. Y1 cum ~₹2.5Cr, Y2 cum ~₹7.5Cr, Y3 cum ~₹25Cr.
+        The <em>run-rate</em> is what fundraising values — and it scales 8× in 3 years.
+      </p>
+    </div>
+  </div>
+);
+
+
+const Validation = () => (
+  <div className="bbs-stage bbs-stage-validation">
+    <SlideHeader
+      num="09"
+      kicker="Market Validation"
+      title={<>Already <em>proven in market.</em></>}
+      sub={<>The broker-to-broker thesis is not a hypothesis. <em>RealBetter</em> is already running a co-broking network in India and has built a real, paying business — at a fraction of our distribution.</>}
+    />
+
+    <div className="bbs-val">
+      <div className="bbs-val-card bbs-val-card-proof">
+        <div className="bbs-val-tag">PROOF POINT</div>
+        <div className="bbs-val-name">RealBetter</div>
+        <div className="bbs-val-meta">Broker-to-broker network · <b>Gurgaon-only</b> · independent</div>
+        <div className="bbs-val-stat">
+          <div className="bbs-val-stat-num">₹45<sup>L</sup></div>
+          <div className="bbs-val-stat-label">annual revenue · co-broking handshakes</div>
+        </div>
+        <ul className="bbs-val-proof-list">
+          <li><b>Brokers pay</b> for a co-broking rail.</li>
+          <li><b>Network effects compound</b> — more brokers, more matches.</li>
+          <li><b>Bilateral lock-in works</b> — both sides keep coming back.</li>
+        </ul>
+      </div>
+
+      <div className="bbs-val-arrow">
+        <span className="bbs-val-arrow-mark">→</span>
+        <span className="bbs-val-arrow-label">Same thesis,<br/>distribution moat</span>
+      </div>
+
+      <div className="bbs-val-card bbs-val-card-us">
+        <div className="bbs-val-tag">BROKERBOOST · Y1</div>
+        <div className="bbs-val-name">BrokerConnect, on Housing's rails</div>
+        <div className="bbs-val-meta">Co-broking inside an existing 10L-broker funnel</div>
+        <div className="bbs-val-stat">
+          <div className="bbs-val-stat-num">₹1.8<sup>Cr</sup></div>
+          <div className="bbs-val-stat-label">BrokerConnect run-rate · 4× RealBetter</div>
+        </div>
+        <ul className="bbs-val-us-list">
+          <li><b>10× distribution</b> — verified Housing.com broker base from day one.</li>
+          <li><b>4 streams, not 1</b> — Messaging, Meta, AI bundled with Connect.</li>
+          <li><b>95% GM on Connect</b> — same handshake, software economics.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div className="bbs-problem-footer">
+      <span className="mark">◆</span>
+      <p>
+        The market has <em>already paid</em> someone to build this — at sub-scale, with no
+        distribution. We are <em>not validating a thesis;</em> we are scaling one.
+      </p>
+    </div>
+  </div>
+);
+
+
+const ImportedProduct = () => (
+  <div className="bbs-stage bbs-stage-imported bbs-stage-imported-product">
+    <SlideHeader
+      num="05"
+      kicker="Product · Four Streams"
+      title={<>Four streams. <em>One self-serve console.</em></>}
+      sub="Top-up credits, no lock-in. Brokers pay per send, per impression, per creative pack and per connect — all from a single BrokerBoost console."
+    />
+    <div className="bbs-import-streams">
+      {[
+        { name: "Messaging campaigns", detail: "WhatsApp + SMS blasts to broker's lead lists. Telco pass-through pricing.", price: "₹2", unit: "/ msg", gm: "50% GM", tag: "ACQUISITION" },
+        { name: "Meta + social ads", detail: "Run Meta CPM campaigns from the broker's console. Auto-creative + targeting.", price: "₹240", unit: "/ 1K", gm: "25% GM", tag: "ACQUISITION" },
+        { name: "AI creative studio", detail: "Auto-generate listing brochures, reels, and broker brand kits. Stickiness tool.", price: "₹199", unit: "/ pack", gm: "25→40% GM", tag: "STICKINESS" },
+        { name: "Broker Connect", detail: "₹200/side mutual co-broking handshake. Pure software, bilateral lock-in.", price: "₹400", unit: "/ connect", gm: "95% GM", tag: "★ GP ENGINE", accent: true },
+      ].map((s) => (
+        <article key={s.name} className={`bbs-import-stream ${s.accent ? "accent" : ""}`}>
+          <div className="bbs-import-tag">{s.tag}</div>
+          <h3>{s.name}</h3>
+          <p>{s.detail}</p>
+          <div className="bbs-import-price"><span>{s.price}</span><em>{s.unit}</em></div>
+          <div className="bbs-import-gm">{s.gm}</div>
+        </article>
+      ))}
+    </div>
+    <div className="bbs-problem-footer"><span className="mark">◆</span><p>The console starts as outbound tooling, then shifts brokers into the <em>Network-First</em> margin engine.</p></div>
+  </div>
+);
+
+const ListingGateImported = () => (
+  <div className="bbs-stage bbs-stage-imported bbs-stage-gate">
+    <SlideHeader
+      num="07"
+      kicker="The Listing Gate"
+      title={<>The <em>Listing Gate.</em></>}
+      sub="BrokerBoost is not a standalone product. It sits on top of the Housing listing — every broker must pass through us first."
+    />
+    <ol className="bbs-gate-flow">
+      {[
+        { n: "01", title: "List on BrokerBoost", body: "Broker onboards and uploads inventory inside BrokerBoost." },
+        { n: "02", title: "Auto-sync to Housing.com", body: "Listings flow into Housing supply — published once, live everywhere." },
+        { n: "03", title: "BrokerBoost unlocked", body: "Outbound credits, AI studio and Connect go live the moment supply syncs.", accent: true },
+      ].map((step, i) => (
+        <li key={step.n} className={step.accent ? "accent" : ""}>
+          <span className="bbs-gate-num">{step.n}</span>
+          <h3>{step.title}</h3>
+          <p>{step.body}</p>
+          {i < 2 && <span className="bbs-gate-arrow">→</span>}
+        </li>
+      ))}
+    </ol>
+    <div className="bbs-gate-quote">
+      <span>“</span>
+      <p><em>Supply by default.</em> Every broker who joins BrokerBoost automatically populates Housing.com with fresh inventory — and brokers cannot run campaigns without first putting listings on the platform.</p>
+    </div>
+  </div>
+);
+
+const BusinessImpactImported = () => (
+  <div className="bbs-stage bbs-stage-imported bbs-stage-impact">
+    <SlideHeader
+      num="10"
+      kicker="Business Impact"
+      title={<>Four layers, working <em>in lockstep.</em></>}
+      sub="Every broker action compounds across the stack: enablement, supply acquisition, retention and monetisation."
+    />
+    <div className="bbs-impact-layers">
+      {[
+        { n: "01", title: "Broker Enablement", body: "CRM, content tools, lead workflows and an AI co-pilot bundled into one operating layer.", chip: "Activate supply" },
+        { n: "02", title: "Supply Acquisition", body: "Every active broker becomes a recurring supply node feeding Housing.com.", chip: "Fill the funnel" },
+        { n: "03", title: "Engagement & Retention", body: "Brokers return daily for messaging, listings and analytics. Long-retained brokers upsell into premium packages.", chip: "Daily active" },
+        { n: "04", title: "Monetisation Funnel", body: "Messaging + Connect + AI tiers turn engagement into ₹35 Cr by Y3.", chip: "Premium tier", accent: true },
+      ].map((layer) => (
+        <article key={layer.n} className={`bbs-impact-layer ${layer.accent ? "accent" : ""}`}>
+          <div className="bbs-impact-num">Layer {layer.n}</div>
+          <h3>{layer.title}</h3>
+          <p>{layer.body}</p>
+          <span>{layer.chip}</span>
+        </article>
+      ))}
+    </div>
+    <div className="bbs-problem-footer"><span className="mark">◆</span><p>One platform creates <em>four compounding loops</em>: better broker tooling, more supply, more repeat engagement and more premium conversion.</p></div>
+  </div>
+);
+
+const RevenueModelImported = () => {
+  const revenueRows = [
+    { section: "1", sectionLabel: "1P Housing Base · existing supply", tone: "base" },
+    { metric: "Active brokers", detail: "From 1L Housing pool · 4% monthly churn", y1: "7,300", y2: "16,500", y3: "20,100" },
+    { metric: "Transacting (6%)", detail: "Active × 6%", y1: "438", y2: "990", y3: "1,206" },
+    { metric: "Revenue contribution", detail: "Transacting × ₹5,800 × 12", y1: "₹3.05 Cr", y2: "₹6.89 Cr", y3: "₹8.39 Cr", revenue: true },
+    { section: "2", sectionLabel: "New Digital Market · greenfield acquisition", tone: "market" },
+    { metric: "Active brokers", detail: "Google + Meta + WhatsApp inbound · 2L TAM", y1: "4,900", y2: "17,000", y3: "63,700" },
+    { metric: "Transacting (6%)", detail: "Same ARPU mix as 1P cohort", y1: "294", y2: "1,020", y3: "3,822" },
+    { metric: "Revenue contribution", detail: "Transacting × ₹5,800 × 12", y1: "₹2.05 Cr", y2: "₹7.10 Cr", y3: "₹26.6 Cr", revenue: true },
+    { metric: "Total revenue", detail: "1P + New Market", y1: "₹5.1 Cr", y2: "₹14 Cr", y3: "₹35 Cr", total: true },
+  ];
+
+  return (
+    <div className="bbs-stage bbs-stage-imported bbs-stage-revmodel">
+      <SlideHeader
+        num="08"
+        kicker="Revenue Model"
+        title={<>Revenue model — <em>two engines.</em></>}
+        sub="1P Housing base brokers we already touch · plus the new digital market we open with the broker-only product."
+      />
+
+      <div className="bbs-rev-formula">
+        <div><span>Revenue formula</span><b>Active × 6% transact × ₹5,800 ARPU × 12</b></div>
+        <div><span>ARPU build</span><b>Messaging ₹3K + Connect ₹2K + AI ₹800</b></div>
+      </div>
+
+      <div className="bbs-revmodel-detail">
+        <div className="bbs-revmodel-head"><div>Driver</div><div>Year 01 · FY27</div><div>Year 02 · FY28</div><div>Year 03 · FY29</div></div>
+        {revenueRows.map((row, i) => row.section ? (
+          <div key={`section-${row.section}`} className={`bbs-revmodel-section ${row.tone}`}>
+            <span>{row.section}</span><b>{row.sectionLabel}</b>
+          </div>
+        ) : (
+          <div key={`${row.metric}-${i}`} className={`bbs-revmodel-detail-row ${row.revenue ? "revenue" : ""} ${row.total ? "total" : ""}`}>
+            <div className="driver"><strong>{row.metric}</strong><small>{row.detail}</small></div>
+            <div>{row.y1}</div><div>{row.y2}</div><div>{row.y3}</div>
+          </div>
+        ))}
+      </div>
+
+    </div>
+  );
+};
+
+const EngineeringRoadmapGantt = () => {
+  const weeks = Array.from({ length: 12 }, (_, i) => i + 1);
+  const legend = [
+    { key: "be", label: "Backend" },
+    { key: "fe", label: "Frontend" },
+    { key: "infra", label: "Infra/DevOps" },
+    { key: "api", label: "API/Integration" },
+    { key: "qa", label: "QA" },
+  ];
+  const sections = [
+    {
+      key: "be", icon: "●", label: "Backend", tasks: [
+        { name: "Auth & Broker Identity", detail: "JWT, OTP, KYC", bars: [{ type: "be", s: 1, e: 3, label: "Backend" }, { type: "qa", s: 3, e: 4, label: "QA" }] },
+        { name: "Wallet & Credits", detail: "Top-up, deduction, ledger", bars: [{ type: "be", s: 2, e: 4, label: "Backend" }, { type: "qa", s: 4, e: 5, label: "QA" }] },
+        { name: "Campaign Orchestration", detail: "WA/SMS scheduler, DLT queue", bars: [{ type: "be", s: 3, e: 5, label: "Backend" }, { type: "qa", s: 5, e: 6, label: "QA" }] },
+        { name: "Broker Connect Engine", detail: "Match index, mutual accept API", bars: [{ type: "be", s: 1, e: 4, label: "Backend" }, { type: "qa", s: 4, e: 5, label: "QA" }] },
+        { name: "AI Creatives Service", detail: "Image gen wrapper, templates", bars: [{ type: "be", s: 4, e: 7, label: "Backend" }, { type: "qa", s: 7, e: 8, label: "QA" }] },
+        { name: "Meta Ads Integration", detail: "Campaign CRUD, spend, webhook", bars: [{ type: "be", s: 5, e: 8, label: "Backend" }, { type: "qa", s: 8, e: 9, label: "QA" }] },
+        { name: "Notification Engine", detail: "WA / Push / Email triggers", bars: [{ type: "be", s: 3, e: 5, label: "Backend" }, { type: "qa", s: 5, e: 6, label: "QA" }] },
+      ],
+    },
+    {
+      key: "fe", icon: "▪", label: "Frontend", tasks: [
+        { name: "Dashboard & Onboarding", detail: "Profile, wallet UI, tour", bars: [{ type: "fe", s: 2, e: 4, label: "Frontend" }, { type: "qa", s: 4, e: 5, label: "QA" }] },
+        { name: "Messaging Campaign UI", detail: "Template, audience, schedule", bars: [{ type: "fe", s: 3, e: 5, label: "Frontend" }, { type: "qa", s: 5, e: 6, label: "QA" }] },
+        { name: "Broker Connect UI", detail: "Post card, browse, accept", bars: [{ type: "fe", s: 2, e: 5, label: "Frontend" }, { type: "qa", s: 5, e: 6, label: "QA" }] },
+        { name: "AI Creatives Studio", detail: "Generator, preview, download", bars: [{ type: "fe", s: 4, e: 7, label: "Frontend" }, { type: "qa", s: 7, e: 8, label: "QA" }] },
+        { name: "Meta Ads Manager UI", detail: "Budget, targeting, creative", bars: [{ type: "fe", s: 5, e: 8, label: "Frontend" }, { type: "qa", s: 8, e: 9, label: "QA" }] },
+        { name: "Analytics Dashboard", detail: "Campaign perf, ARPU, churn", bars: [{ type: "fe", s: 6, e: 9, label: "Frontend" }, { type: "qa", s: 9, e: 10, label: "QA" }] },
+      ],
+    },
+    {
+      key: "api", icon: "◆", label: "APIs & Integrations", tasks: [
+        { name: "WhatsApp Business API", detail: "Airtel/JIO DLT, templates", bars: [{ type: "api", s: 1, e: 3, label: "API" }] },
+        { name: "SMS Gateway (Bulk DLT)", detail: "Delivery webhook, failover", bars: [{ type: "api", s: 2, e: 3, label: "API" }] },
+        { name: "Meta Marketing API", detail: "Campaign mgmt, lead webhook", bars: [{ type: "api", s: 3, e: 6, label: "API" }] },
+        { name: "Payment Gateway", detail: "Razorpay top-ups, invoicing", bars: [{ type: "api", s: 2, e: 4, label: "API" }] },
+      ],
+    },
+    {
+      key: "infra", icon: "▲", label: "Infra & DevOps", tasks: [
+        { name: "Cloud & CI/CD", detail: "AWS, GitHub Actions, observability", bars: [{ type: "infra", s: 1, e: 3, label: "Infra" }] },
+        { name: "Data Warehouse", detail: "Events, BI, attribution", bars: [{ type: "infra", s: 5, e: 8, label: "Infra" }] },
+        { name: "Hardening & Launch", detail: "Load test, SOC, GA prep", bars: [{ type: "infra", s: 10, e: 12, label: "Infra" }] },
+      ],
+    },
+  ];
+
+  return (
+    <div className="bbs-stage bbs-stage-imported bbs-stage-gantt">
+      <div className="bbs-gantt-head">
+        <SlideHeader
+          num="12"
+          kicker="Engineering Roadmap"
+          title={<>Go live in · <em>12 weeks.</em></>}
+          sub="Build tracks across backend, frontend, APIs/integrations, infra/devops and QA — with MVP, beta and launch milestones."
+        />
+        <div className="bbs-gantt-legend">
+          {legend.map((item) => <span key={item.key} className="bbs-gantt-lg"><i className={item.key} />{item.label}</span>)}
+        </div>
+      </div>
+
+      <div className="bbs-gantt">
+        <div className="bbs-gantt-week-head">
+          <div className="bbs-gantt-task-col" />
+          <div className="bbs-gantt-weeks">
+            {weeks.map((week) => (
+              <div key={week} className={`bbs-gantt-week ${week === 4 ? "mvp" : ""} ${week === 8 ? "beta" : ""} ${week === 12 ? "full" : ""}`}>
+                W{week}<small>Wk {String(week).padStart(2, "0")}</small>
+                {week === 4 && <span className="bbs-gantt-milestone mvp">MVP</span>}
+                {week === 8 && <span className="bbs-gantt-milestone beta">Beta</span>}
+                {week === 12 && <span className="bbs-gantt-milestone full">Go Live</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {sections.map((section) => (
+          <React.Fragment key={section.key}>
+            <div className={`bbs-gantt-section ${section.key}`}><span>{section.icon} {section.label}</span></div>
+            {section.tasks.map((task) => (
+              <div key={`${section.key}-${task.name}`} className="bbs-gantt-row">
+                <div className="bbs-gantt-task"><strong>{task.name}</strong><small>{task.detail}</small></div>
+                <div className="bbs-gantt-bars">
+                  {task.bars.map((bar, i) => (
+                    <span
+                      key={`${task.name}-${bar.type}-${i}`}
+                      className={`bbs-gantt-bar ${bar.type}`}
+                      style={{ gridColumn: `${bar.s} / ${bar.e}` }}
+                    >{bar.label}</span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </React.Fragment>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/*  Slide host with arrow navigation                                          */
+/* -------------------------------------------------------------------------- */
+
+const SLIDE_VIEWS = [Market, Segmentation, Problem, Cover, ImportedProduct, Solution, ListingGateImported, RevenueModelImported, Validation, BusinessImpactImported, RPLDefence, EngineeringRoadmapGantt];
+
+function BrokerBoostSlides() {
+  const total = SLIDE_VIEWS.length;
+  const [idx, setIdx] = useState(() => {
+    const saved = Number(window.localStorage?.getItem("brokerboost-slide-index-v3") || 0);
+    return Number.isFinite(saved) ? Math.max(0, Math.min(total - 1, saved)) : 0;
+  });
+  const [dir, setDir] = useState(1); // 1 = forward, -1 = back (for transition direction)
+  const [uiVisible, setUiVisible] = useState(true);
+  const rootRef = useRef(null);
+  const idleTimerRef = useRef(null);
+
+  useEffect(() => {
+    if (idx > total - 1) setIdx(total - 1);
+    else window.localStorage?.setItem("brokerboost-slide-index-v3", String(idx));
+  }, [idx, total]);
+
+  // Auto-hide arrows + footbar after 2.5s of no mouse/touch activity.
+  // Any mousemove / pointerdown / touch resets the timer.
+  useEffect(() => {
+    const showAndScheduleHide = () => {
+      setUiVisible(true);
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = setTimeout(() => setUiVisible(false), 2500);
+    };
+    const onMove = () => showAndScheduleHide();
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("pointerdown", onMove);
+    window.addEventListener("touchstart", onMove, { passive: true });
+    showAndScheduleHide(); // start the timer on mount
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("pointerdown", onMove);
+      window.removeEventListener("touchstart", onMove);
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    };
+  }, []);
+
+  const go = useCallback((next) => {
+    setIdx((cur) => {
+      const target = Math.max(0, Math.min(total - 1, next));
+      setDir(target >= cur ? 1 : -1);
+      return target;
+    });
+  }, [total]);
+
+  const next = useCallback(() => go(idx + 1), [go, idx]);
+  const prev = useCallback(() => go(idx - 1), [go, idx]);
+
+  // Keyboard nav
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.target && /^(INPUT|TEXTAREA)$/i.test(e.target.tagName)) return;
+      if (["ArrowRight", "ArrowDown", "PageDown", " ", "Spacebar", "n", "N"].includes(e.key)) {
+        e.preventDefault(); next();
+      } else if (["ArrowLeft", "ArrowUp", "PageUp", "p", "P", "Backspace"].includes(e.key)) {
+        e.preventDefault(); prev();
+      } else if (e.key === "Home") { e.preventDefault(); go(0); }
+        else if (e.key === "End")  { e.preventDefault(); go(total - 1); }
+        else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); go(Number(e.key) - 1); }
+        else if (e.key === "0") { e.preventDefault(); go(total - 1); }
+        else if (e.key === "f" || e.key === "F") {
+        e.preventDefault();
+        if (!document.fullscreenElement) rootRef.current?.requestFullscreen?.();
+        else document.exitFullscreen?.();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [next, prev, go, total]);
+
+  // Touch swipe (vertical + horizontal)
+  useEffect(() => {
+    let sx = 0, sy = 0, t0 = 0;
+    const onStart = (e) => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; t0 = Date.now(); };
+    const onEnd = (e) => {
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Date.now() - t0 > 600) return;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 40) return;
+      if (Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next : prev)();
+      else (dy < 0 ? next : prev)();
+    };
+    const el = rootRef.current;
+    el?.addEventListener("touchstart", onStart, { passive: true });
+    el?.addEventListener("touchend", onEnd, { passive: true });
+    return () => {
+      el?.removeEventListener("touchstart", onStart);
+      el?.removeEventListener("touchend", onEnd);
+    };
+  }, [next, prev]);
+
+  const Current = SLIDE_VIEWS[idx];
+  const slide = SLIDES[idx];
+
+  return (
+    <div className={`bbs-root${uiVisible ? "" : " bbs-ui-idle"}`} ref={rootRef}>
+      <DeckStyles />
+
+      {/* Top status rail */}
+      <header className="bbs-topbar">
+        <div className="bbs-brand">
+          <span className="mark">B<i>·</i>B</span>
+          <span className="name">BrokerBoost</span>
+        </div>
+        <div className="bbs-crumb">
+          <span className="num">{slide.num}</span>
+          <span className="label">{slide.label}</span>
+        </div>
+        <div className="bbs-counter">
+          <span>{String(idx + 1).padStart(2, "0")}</span>
+          <i>/</i>
+          <span>{String(total).padStart(2, "0")}</span>
+        </div>
+      </header>
+
+      {/* Stage */}
+      <div className="bbs-frame">
+        <AnimatePresence mode="wait" custom={dir}>
+          <motion.section
+            key={slide.id}
+            custom={dir}
+            initial={{ opacity: 0, y: dir > 0 ? 36 : -36 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: dir > 0 ? -28 : 28 }}
+            transition={{ duration: 0.42, ease: [0.22, 0.8, 0.36, 1] }}
+            className="bbs-slide"
+          >
+            <Current />
+          </motion.section>
+        </AnimatePresence>
+      </div>
+
+      {/* Arrow controls */}
+      <button
+        className="bbs-arrow bbs-arrow-prev"
+        onClick={prev}
+        disabled={idx === 0}
+        aria-label="Previous slide"
+        title="Previous (↑ ←)"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <button
+        className="bbs-arrow bbs-arrow-next"
+        onClick={next}
+        disabled={idx === total - 1}
+        aria-label="Next slide"
+        title="Next (↓ → Space)"
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M9 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      {/* Footer rail with dots + hint */}
+      <footer className="bbs-footbar">
+        <div className="bbs-dots">
+          {SLIDES.map((s, i) => (
+            <button
+              key={s.id}
+              className={`dot ${i === idx ? "active" : ""} ${i < idx ? "past" : ""}`}
+              onClick={() => go(i)}
+              aria-label={`Go to ${s.label}`}
+              title={`${s.num} · ${s.label}`}
+            >
+              <span className="num">{s.num}</span>
+              <span className="lbl">{s.label}</span>
+            </button>
+          ))}
+        </div>
+        <div className="bbs-hint">
+          <kbd>↑</kbd><kbd>↓</kbd> navigate · <kbd>Home</kbd>/<kbd>End</kbd> jump · <kbd>F</kbd> fullscreen
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Styles                                                                    */
+/* -------------------------------------------------------------------------- */
+
+function DeckStyles() {
+  return (
+    <style>{`
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,900&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+.bbs-root {
+  --paper: #f7f3ea;
+  --paper-2: #fffcf6;
+  --ink: #1a1a1a;
+  --ink-2: #2c2a26;
+  --muted: #7a7468;
+  --line: #e6e1d6;
+  --accent: #c2410c;
+  --accent-2: #e8451a;
+  --highlight: #f5d491;
+  --serif: 'Fraunces', 'Georgia', serif;
+  --sans: 'Inter Tight', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  position: fixed; inset: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.bbs-root::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(26,26,26,0.05) 1px, transparent 1px);
+  background-size: 3px 3px;
+  opacity: .35;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Topbar */
+.bbs-topbar {
+  position: relative; z-index: 4;
+  display: grid; grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 18px 32px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-2);
+}
+.bbs-brand { display: flex; align-items: baseline; gap: 10px; }
+.bbs-brand .mark {
+  font-family: var(--serif); font-weight: 900; font-size: 22px;
+  letter-spacing: -1px;
+}
+.bbs-brand .mark i { font-style: normal; color: var(--accent); margin: 0 2px; }
+.bbs-brand .name {
+  font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--ink-2);
+}
+.bbs-crumb {
+  display: flex; align-items: baseline; gap: 12px;
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.bbs-crumb .num { color: var(--accent); }
+.bbs-crumb .label { color: var(--ink); }
+.bbs-counter {
+  justify-self: end;
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.18em; color: var(--muted);
+  display: flex; gap: 4px; align-items: baseline;
+}
+.bbs-counter span:first-child { color: var(--ink); font-weight: 600; }
+.bbs-counter i { font-style: normal; opacity: .5; }
+
+/* Frame and slide */
+.bbs-frame {
+  flex: 1; position: relative; z-index: 2;
+  display: flex;
+  overflow: hidden;
+}
+.bbs-slide {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+.bbs-stage {
+  flex: 1;
+  padding: 56px 88px;
+  display: flex; flex-direction: column;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Slide header */
+.bbs-header { margin-bottom: 32px; max-width: 1080px; }
+.bbs-eyebrow {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 14px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase;
+}
+.bbs-eyebrow-num { color: var(--accent); }
+.bbs-eyebrow-kicker { color: var(--ink); }
+.bbs-eyebrow-line { flex: 1; height: 1px; background: var(--ink); opacity: .15; max-width: 280px; }
+.bbs-title {
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(36px, 4.4vw, 64px);
+  line-height: .98; letter-spacing: -0.02em; margin: 0;
+}
+.bbs-title em { font-style: italic; color: var(--accent); font-weight: 500; }
+.bbs-sub {
+  font-family: var(--serif); font-style: italic;
+  font-size: 19px; line-height: 1.5; color: var(--muted);
+  max-width: 760px; margin-top: 18px;
+}
+
+/* Cover */
+.bbs-cover {
+  background:
+    radial-gradient(1100px 500px at 80% 0%, rgba(194,65,12,0.07), transparent 60%),
+    radial-gradient(800px 400px at 0% 100%, rgba(26,26,26,0.05), transparent 60%),
+    var(--paper);
+  justify-content: center;
+}
+.bbs-cover-meta {
+  display: flex; justify-content: space-between;
+  font-family: var(--mono); font-size: 13px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--muted);
+  padding-bottom: 28px; border-bottom: 1px solid var(--ink);
+  margin-bottom: 36px;
+}
+.bbs-cover-title {
+  font-family: var(--serif); font-weight: 700;
+  font-size: clamp(72px, 12vw, 180px);
+  line-height: .85; letter-spacing: -0.04em; margin: 0;
+}
+.bbs-cover-amp { font-style: italic; color: var(--accent); font-weight: 500; }
+.bbs-cover-period { color: var(--accent); }
+.bbs-cover-tagline {
+  font-family: var(--serif); font-style: italic;
+  font-size: clamp(20px, 2.2vw, 30px); color: var(--ink-2);
+  margin: 24px 0 0; max-width: 720px;
+}
+.bbs-cover-grid {
+  display: grid; gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--ink); padding-top: 24px;
+}
+
+/* Stat blocks */
+.bbs-stat {
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 10px;
+  padding: 24px 28px; min-height: 180px;
+  background: var(--paper-2); border: 1px solid var(--line);
+}
+.bbs-stat.compact { min-height: 0; padding: 18px 22px; }
+.bbs-stat-eyebrow {
+  font-family: var(--mono); font-size: 12px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--muted);
+}
+.bbs-stat-num {
+  font-family: var(--serif); font-weight: 600;
+  font-size: clamp(44px, 5vw, 76px);
+  line-height: .9; letter-spacing: -0.03em;
+}
+.bbs-stat-num sup {
+  font-size: .5em; font-weight: 600;
+  vertical-align: baseline; position: static; top: auto;
+  margin-left: 4px; color: var(--accent); letter-spacing: 0.02em;
+}
+.bbs-stat-label {
+  font-family: var(--serif); font-style: italic; font-size: 16px;
+  color: var(--muted); max-width: 26ch;
+}
+.bbs-stat-hero { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+.bbs-stat-hero .bbs-stat-num { color: var(--paper-2); }
+.bbs-stat-hero .bbs-stat-num sup { color: var(--highlight); }
+.bbs-stat-hero .bbs-stat-label { color: rgba(255,252,246,.7); }
+.bbs-stat-hero .bbs-stat-eyebrow { color: rgba(255,252,246,.65); }
+.bbs-stat-accent { background: var(--accent); color: var(--paper-2); border-color: var(--accent); }
+.bbs-stat-accent .bbs-stat-num { color: var(--paper-2); }
+.bbs-stat-accent .bbs-stat-num sup { color: var(--paper); }
+.bbs-stat-accent .bbs-stat-label,
+.bbs-stat-accent .bbs-stat-eyebrow { color: rgba(255,252,246,.85); }
+
+.bbs-grid-4 {
+  display: grid; gap: 1px; background: var(--line);
+  grid-template-columns: 1.4fr repeat(3, 1fr);
+  border: 1px solid var(--line);
+}
+.bbs-grid-4 > .bbs-stat { border: 0; }
+.bbs-grid-4--three { grid-template-columns: 1.4fr 1fr 1fr; }
+
+/* Tiers */
+.bbs-tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.bbs-tier { background: var(--paper-2); border: 1px solid var(--line); padding: 26px; transition: transform .35s ease, box-shadow .35s ease; }
+.bbs-tier:hover { transform: translateY(-3px); box-shadow: 0 16px 40px -28px rgba(26,26,26,.25); }
+.bbs-tier-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 22px;
+}
+.bbs-tier-top span:first-child { color: var(--ink); font-weight: 600; }
+.bbs-tier-share { color: var(--accent); font-weight: 600; }
+.bbs-tier h3 { font-family: var(--serif); font-size: 26px; font-weight: 500; margin: 0 0 10px; letter-spacing: -0.01em; }
+.bbs-tier-count { font-family: var(--serif); font-weight: 600; font-size: 60px; line-height: 1; letter-spacing: -0.03em; }
+.bbs-tier-range { font-family: var(--mono); font-size: 14px; color: var(--muted); margin: 8px 0 18px; }
+.bbs-tier ul { list-style: none; padding: 0; margin: 0 0 18px; }
+.bbs-tier li { font-size: 16px; color: var(--ink-2); padding: 7px 0; border-top: 1px dashed var(--line); line-height: 1.45; }
+.bbs-tier li:first-child { border-top: 0; }
+.bbs-tier-verdict { font-family: var(--serif); font-style: italic; font-size: 17px; padding-top: 14px; border-top: 1px solid var(--ink); line-height: 1.4; }
+.bbs-tier-accent { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+.bbs-tier-accent .bbs-tier-top span:first-child { color: var(--paper-2); }
+.bbs-tier-accent .bbs-tier-share { color: var(--highlight); }
+.bbs-tier-accent .bbs-tier-count { color: var(--accent-2); }
+.bbs-tier-accent .bbs-tier-range { color: rgba(255,252,246,.6); }
+.bbs-tier-accent li { color: rgba(255,252,246,.85); border-color: rgba(255,252,246,.18); }
+.bbs-tier-accent .bbs-tier-verdict { border-color: var(--accent-2); }
+.bbs-tier-muted { background: var(--paper); }
+
+/* Product */
+.bbs-product { display: grid; grid-template-columns: 320px 1fr; border: 1px solid var(--line); background: var(--paper-2); }
+.bbs-product-tabs { display: flex; flex-direction: column; border-right: 1px solid var(--line); }
+.bbs-product-tab {
+  background: none; border: 0; cursor: pointer; text-align: left;
+  padding: 18px 20px; border-bottom: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 4px;
+  transition: background .2s ease;
+}
+.bbs-product-tab:last-child { border-bottom: 0; }
+.bbs-product-tab:hover { background: var(--paper); }
+.bbs-product-tab.active { background: var(--ink); color: var(--paper-2); }
+.bbs-product-tab .tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
+.bbs-product-tab.active .tag { color: var(--highlight); }
+.bbs-product-tab .name { font-family: var(--serif); font-size: 23px; font-weight: 500; letter-spacing: -0.01em; }
+.bbs-product-tab .meta { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; color: var(--muted); }
+.bbs-product-tab.active .meta { color: rgba(255,252,246,.85); }
+.bbs-product-tab .meta em { font-style: normal; opacity: .7; }
+.bbs-product-tab .meta .gm { color: var(--accent); font-weight: 600; }
+.bbs-product-tab.active .meta .gm { color: var(--accent-2); }
+.bbs-product-tab .bar { height: 3px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.bbs-product-tab .bar span { display: block; height: 100%; background: var(--accent); transition: width .5s ease; }
+.bbs-product-tab.active .bar span { background: var(--accent-2); }
+
+.bbs-product-detail { padding: 40px; display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: stretch; }
+.bbs-product-detail h3 { font-family: var(--serif); font-size: 50px; font-weight: 500; margin: 14px 0 12px; letter-spacing: -0.02em; line-height: 1; }
+.bbs-product-detail .headline { font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--ink-2); margin: 0 0 16px; line-height: 1.35; }
+.bbs-product-detail .body { font-size: 17px; line-height: 1.6; color: var(--muted); margin: 0; max-width: 52ch; }
+.bbs-product-stats { display: flex; flex-direction: column; gap: 14px; justify-content: center; }
+.bbs-product-stat { background: var(--paper); border: 1px solid var(--line); padding: 22px; }
+.bbs-product-stat.accent { background: var(--accent); color: var(--paper-2); border-color: var(--accent); }
+.bbs-product-stat .num { font-family: var(--serif); font-weight: 600; font-size: 50px; line-height: 1; letter-spacing: -0.03em; }
+.bbs-product-stat .num em { font-style: normal; font-size: .42em; opacity: .7; margin-left: 6px; }
+.bbs-product-stat .lbl { font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; margin-top: 8px; opacity: .75; }
+.bbs-pill { display: inline-block; padding: 5px 11px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; }
+.bbs-pill.ink { background: var(--ink); color: var(--paper-2); }
+.bbs-pill.accent { background: var(--accent); color: var(--paper-2); }
+
+/* Moat */
+.bbs-moat { list-style: none; padding: 0; margin: 0 0 24px; display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); background: var(--paper-2); }
+.bbs-moat li { position: relative; padding: 26px; border-right: 1px solid var(--line); }
+.bbs-moat li:last-child { border-right: 0; }
+.bbs-moat .num { font-family: var(--mono); font-size: 12px; letter-spacing: 0.22em; color: var(--accent); margin-bottom: 14px; }
+.bbs-moat h4 { font-family: var(--serif); font-weight: 500; font-size: 24px; margin: 0 0 10px; letter-spacing: -0.01em; }
+.bbs-moat p { font-size: 16px; color: var(--muted); margin: 0; line-height: 1.55; }
+.bbs-moat .arrow { position: absolute; right: -10px; top: 50%; transform: translateY(-50%); background: var(--paper); color: var(--accent); padding: 0 6px; font-family: var(--serif); font-size: 22px; }
+.bbs-moat-quote { padding: 28px 32px; background: var(--ink); color: var(--paper-2); display: grid; grid-template-columns: 56px 1fr; gap: 20px; align-items: start; }
+.bbs-moat-quote .mark { font-family: var(--serif); font-size: 96px; line-height: .6; color: var(--accent-2); font-weight: 700; }
+.bbs-moat-quote p { font-family: var(--serif); font-size: 22px; line-height: 1.45; margin: 0; }
+.bbs-moat-quote em { color: var(--highlight); font-style: italic; }
+
+/* Problem (slide 01) */
+.bbs-problems {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px;
+  margin: 8px 0 28px;
+}
+.bbs-problem {
+  position: relative;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  padding: 32px 30px 30px;
+  display: flex; flex-direction: column; gap: 8px;
+  transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease;
+  overflow: hidden;
+}
+.bbs-problem:hover { transform: translateY(-3px); box-shadow: 0 18px 44px -28px rgba(26,26,26,.28); border-color: var(--ink); }
+.bbs-problem-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--muted);
+}
+.bbs-problem-num {
+  font-family: var(--serif); font-weight: 700;
+  font-size: 96px; line-height: .85; letter-spacing: -0.04em;
+  color: var(--accent); margin: 4px 0 6px;
+}
+.bbs-problem-title {
+  font-family: var(--serif); font-weight: 500; font-size: 30px;
+  letter-spacing: -0.02em; margin: 0;
+}
+.bbs-problem-headline {
+  font-family: var(--serif); font-style: italic; font-size: 19px;
+  color: var(--ink-2); line-height: 1.35; margin: 6px 0 4px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--line);
+}
+.bbs-problem-body {
+  font-size: 15px; line-height: 1.55; color: var(--muted); margin: 0;
+}
+.bbs-problem-accent {
+  background: var(--ink); color: var(--paper-2); border-color: var(--ink);
+}
+.bbs-problem-accent .bbs-problem-tag { color: rgba(255,252,246,.55); }
+.bbs-problem-accent .bbs-problem-num { color: var(--accent-2); }
+.bbs-problem-accent .bbs-problem-title { color: var(--paper-2); }
+.bbs-problem-accent .bbs-problem-headline { color: var(--highlight); border-color: rgba(255,252,246,.18); }
+.bbs-problem-accent .bbs-problem-body { color: rgba(255,252,246,.78); }
+
+.bbs-problem-footer {
+  display: grid; grid-template-columns: 20px 1fr; gap: 14px; align-items: center;
+  padding: 18px 28px; background: var(--ink); color: var(--paper-2);
+}
+.bbs-problem-footer .mark {
+  font-family: var(--serif); font-size: 14px; color: var(--accent);
+  display: inline-block; line-height: 1;
+}
+.bbs-problem-footer p {
+  font-family: var(--serif); font-size: 18px; line-height: 1.5; margin: 0;
+}
+.bbs-problem-footer em { color: var(--highlight); font-style: italic; font-weight: 600; }
+
+/* Solution (slide 02) */
+.bbs-stage-solution { padding: 36px 64px 28px; justify-content: center; }
+.bbs-stage-solution .bbs-header { margin-bottom: 14px; }
+.bbs-stage-solution .bbs-title { font-size: clamp(32px, 3.6vw, 48px); }
+.bbs-stage-solution .bbs-sub { font-size: 15px; line-height: 1.5; margin-top: 8px; max-width: 1040px; }
+.bbs-stage-solution .bbs-sub em { color: var(--accent); font-style: italic; font-weight: 600; }
+
+.bbs-solutions {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px;
+  margin: 6px 0 22px;
+}
+.bbs-solution {
+  position: relative;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  padding: 24px 24px 22px;
+  display: flex; flex-direction: column; gap: 6px;
+  transition: transform .35s ease, box-shadow .35s ease, border-color .35s ease;
+  overflow: hidden;
+}
+.bbs-solution::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--accent);
+}
+.bbs-solution:hover { transform: translateY(-3px); box-shadow: 0 18px 44px -28px rgba(26,26,26,.28); border-color: var(--ink); }
+.bbs-solution-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--accent); font-weight: 600;
+}
+.bbs-solution-num {
+  font-family: var(--serif); font-weight: 700;
+  font-size: 64px; line-height: .85; letter-spacing: -0.04em;
+  color: var(--ink); margin: 2px 0 2px;
+}
+.bbs-solution-title {
+  font-family: var(--serif); font-weight: 500; font-size: 26px;
+  letter-spacing: -0.02em; margin: 0; line-height: 1.05;
+}
+.bbs-solution-problem {
+  margin: 8px 0 6px; padding: 8px 10px;
+  background: rgba(26,26,26,.04);
+  border-left: 2px solid var(--muted);
+}
+.bbs-solution-problem span {
+  font-family: var(--mono); font-size: 9px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 2px;
+}
+.bbs-solution-problem p {
+  font-family: var(--serif); font-style: italic; font-size: 14px;
+  line-height: 1.35; margin: 0; color: var(--ink-2);
+}
+.bbs-solution-headline {
+  font-family: var(--serif); font-weight: 600; font-size: 18px;
+  color: var(--ink); line-height: 1.3; margin: 4px 0 2px;
+}
+.bbs-solution-body {
+  font-size: 14px; line-height: 1.5; color: var(--muted); margin: 0;
+}
+.bbs-solution-pivot {
+  margin: 10px 0 0; padding: 10px 12px;
+  background: var(--highlight-soft, rgba(228,182,68,.12));
+  border-top: 1px solid var(--line);
+  font-size: 13.5px; line-height: 1.45; color: var(--ink-2);
+  display: grid; grid-template-columns: 18px 1fr; gap: 8px;
+  margin-top: auto;
+}
+.bbs-solution-pivot-mark {
+  font-family: var(--serif); font-weight: 700; color: var(--accent);
+  font-size: 18px; line-height: 1;
+}
+
+.bbs-solution-accent { background: var(--ink); border-color: var(--ink); }
+.bbs-solution-accent::before { background: var(--highlight); }
+.bbs-solution-accent .bbs-solution-tag { color: var(--highlight); }
+.bbs-solution-accent .bbs-solution-num { color: var(--accent-2); }
+.bbs-solution-accent .bbs-solution-title { color: var(--paper-2); }
+.bbs-solution-accent .bbs-solution-problem {
+  background: rgba(255,252,246,.06); border-left-color: rgba(255,252,246,.3);
+}
+.bbs-solution-accent .bbs-solution-problem span { color: rgba(255,252,246,.55); }
+.bbs-solution-accent .bbs-solution-problem p { color: rgba(255,252,246,.8); }
+.bbs-solution-accent .bbs-solution-headline { color: var(--highlight); }
+.bbs-solution-accent .bbs-solution-body { color: rgba(255,252,246,.78); }
+.bbs-solution-accent .bbs-solution-pivot {
+  background: rgba(228,182,68,.14); border-top-color: rgba(255,252,246,.18);
+  color: rgba(255,252,246,.9);
+}
+.bbs-solution-accent .bbs-solution-pivot-mark { color: var(--accent-2); }
+
+/* Xcelerate — hackathon-branded card */
+.bbs-solution-xcelerate {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(245, 212, 145, 0.18) 0%, rgba(245, 212, 145, 0) 55%),
+    radial-gradient(80% 60% at 0% 100%, rgba(232, 69, 26, 0.22) 0%, rgba(232, 69, 26, 0) 60%),
+    linear-gradient(135deg, #1a1a1a 0%, #2a1f17 100%);
+  border-color: var(--accent-2);
+  box-shadow:
+    0 0 0 1px rgba(245, 212, 145, 0.18) inset,
+    0 22px 50px -28px rgba(232, 69, 26, .55);
+}
+.bbs-solution-xcelerate::before {
+  background: linear-gradient(180deg, var(--accent-2) 0%, var(--highlight) 100%);
+  width: 4px;
+}
+.bbs-solution-xcelerate:hover { transform: translateY(-3px); border-color: var(--highlight); }
+
+/* Corner flag */
+.bbs-solution-flag {
+  position: absolute; top: 14px; right: -34px;
+  background: var(--highlight); color: var(--ink);
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700;
+  letter-spacing: 0.28em; text-transform: uppercase;
+  padding: 4px 36px; transform: rotate(35deg);
+  box-shadow: 0 4px 12px -4px rgba(0,0,0,.35);
+  z-index: 2;
+}
+
+/* Stylised X in the title */
+.bbs-solution-xcelerate .bbs-solution-title {
+  color: var(--paper-2);
+  font-family: var(--serif); font-weight: 600;
+  display: inline-flex; align-items: baseline;
+  padding-top: 4px;
+}
+.bbs-solution-xcelerate .bbs-x {
+  font-family: var(--serif); font-style: italic; font-weight: 700;
+  font-size: 1.2em; line-height: 1;
+  background: linear-gradient(135deg, var(--accent-2) 0%, var(--highlight) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  margin-right: 1px; letter-spacing: -0.02em;
+  text-shadow: 0 0 20px rgba(245, 212, 145, 0.35);
+}
+
+/* Override accent-card colors for Xcelerate */
+.bbs-solution-xcelerate .bbs-solution-tag {
+  color: var(--highlight); letter-spacing: 0.28em;
+}
+.bbs-solution-xcelerate .bbs-solution-num {
+  color: var(--accent-2);
+  background: linear-gradient(135deg, var(--accent-2) 0%, var(--highlight) 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.bbs-solution-xcelerate .bbs-solution-problem {
+  background: rgba(255,252,246,.05);
+  border-left-color: rgba(245, 212, 145, .35);
+}
+.bbs-solution-xcelerate .bbs-solution-problem span { color: rgba(245, 212, 145, .65); }
+.bbs-solution-xcelerate .bbs-solution-problem p { color: rgba(255,252,246,.85); }
+.bbs-solution-xcelerate .bbs-solution-headline {
+  color: var(--highlight);
+  text-shadow: 0 0 24px rgba(245, 212, 145, 0.3);
+}
+.bbs-solution-xcelerate .bbs-solution-body { color: rgba(255,252,246,.82); }
+.bbs-solution-xcelerate .bbs-solution-pivot {
+  background: rgba(232, 69, 26, 0.16);
+  border-top-color: rgba(245, 212, 145, .25);
+  color: rgba(255,252,246,.92);
+}
+.bbs-solution-xcelerate .bbs-solution-pivot-mark { color: var(--highlight); }
+
+/* Year 1 Economics (slide 06) */
+.bbs-stage-y1 { padding: 36px 64px 28px; justify-content: flex-start; }
+.bbs-stage-y1 .bbs-header { margin-bottom: 14px; }
+.bbs-stage-y1 .bbs-title { font-size: clamp(32px, 3.6vw, 48px); }
+.bbs-stage-y1 .bbs-sub { font-size: 16px; line-height: 1.45; margin-top: 10px; max-width: 940px; }
+
+.bbs-y1 {
+  display: flex; flex-direction: column; gap: 14px;
+  flex: 1; min-height: 0;
+}
+
+/* KPI strip — 4 columns */
+.bbs-y1-metrics {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px;
+  background: var(--line); border: 1px solid var(--line);
+}
+.bbs-y1-metric {
+  background: var(--paper-2); padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.bbs-y1-metric.ok  { background: #f1f6f0; }
+.bbs-y1-metric.hot { background: var(--ink); color: var(--paper-2); }
+.bbs-y1-metric .lbl {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted);
+}
+.bbs-y1-metric.hot .lbl { color: var(--highlight); }
+.bbs-y1-metric .num {
+  font-family: var(--serif); font-weight: 600; font-size: 34px;
+  line-height: 1; letter-spacing: -0.02em; color: var(--ink);
+}
+.bbs-y1-metric.ok  .num { color: #0f6e56; }
+.bbs-y1-metric.hot .num { color: var(--accent-2); }
+.bbs-y1-metric .num.bad { color: var(--accent); }
+.bbs-y1-metric .num .unit {
+  font-family: var(--mono); font-size: 13px; font-weight: 500;
+  letter-spacing: 0.08em; color: var(--muted);
+  margin-left: 4px; vertical-align: baseline;
+}
+.bbs-y1-metric.hot .num .unit { color: var(--highlight); }
+.bbs-y1-metric .sub {
+  font-family: var(--serif); font-style: italic; font-size: 14px;
+  color: var(--muted);
+}
+.bbs-y1-metric.hot .sub { color: rgba(255,252,246,.7); }
+
+/* Stream table */
+.bbs-y1-table {
+  background: var(--paper-2); border: 1px solid var(--line);
+  padding: 12px 18px 14px;
+  display: flex; flex-direction: column;
+  flex: 1; min-height: 0;
+}
+.bbs-y1-table-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 8px; padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--ink);
+}
+.bbs-y1-table-head .hint { color: var(--muted); font-style: normal; letter-spacing: 0.12em; }
+.bbs-y1-table table { width: 100%; border-collapse: collapse; height: 100%; }
+.bbs-y1-table thead th {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted); font-weight: 500;
+  padding: 8px 10px; text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.bbs-y1-table thead th:first-child { text-align: left; }
+.bbs-y1-table thead th.bar-col      { text-align: left; }
+.bbs-y1-table tbody td {
+  padding: 10px; border-bottom: 1px dashed var(--line);
+  color: var(--ink-2); vertical-align: middle;
+  font-variant-numeric: tabular-nums; text-align: right;
+  font-size: 13px;
+}
+.bbs-y1-table tbody td:first-child { text-align: left; }
+.bbs-y1-table tbody td.bar-col     { text-align: left; padding-right: 14px; }
+.bbs-y1-table tbody td.num         { font-family: var(--serif); font-weight: 500; color: var(--ink); }
+.bbs-y1-table tbody td.num.bad     { color: var(--accent); }
+.bbs-y1-table tbody td.num.ok      { color: #0f6e56; font-weight: 600; }
+.bbs-y1-table tr:last-child td     { border-bottom: 0; }
+.bbs-y1-table tr.total td {
+  background: var(--paper); border-top: 1px solid var(--ink);
+  border-bottom: 0; padding-top: 12px; padding-bottom: 12px;
+  font-family: var(--serif); font-size: 16px; color: var(--ink);
+}
+
+/* Stream name cell */
+.bbs-y1-table .st { display: flex; align-items: center; gap: 12px; }
+.bbs-y1-table .st-ico {
+  width: 28px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--serif); font-size: 18px; font-weight: 600;
+  border: 1px solid var(--line); background: var(--paper);
+  letter-spacing: 0;
+}
+.bbs-y1-table .st-ico.tone-ok   { border-color: #0f6e56; color: #0f6e56; background: #f1f6f0; }
+.bbs-y1-table .st-ico.tone-warn { border-color: #c08a2b; color: #c08a2b; background: #faf3e5; }
+.bbs-y1-table .st-ico.tone-bad  { border-color: var(--accent); color: var(--accent); background: #fbeee6; }
+.bbs-y1-table .st-name {
+  font-family: var(--serif); font-weight: 500; font-size: 15px;
+  color: var(--ink); letter-spacing: -0.005em;
+}
+.bbs-y1-table .st-note {
+  font-family: var(--mono); font-size: 11px; color: var(--muted);
+  margin-top: 2px; letter-spacing: 0.04em;
+}
+
+/* Inline Rev → GP bar */
+.bbs-y1-bar {
+  position: relative; width: 100%; height: 22px;
+  background: var(--paper); border: 1px solid var(--line);
+  overflow: hidden;
+}
+.bbs-y1-bar-rev,
+.bbs-y1-bar-gp {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  transition: width .6s ease;
+}
+.bbs-y1-bar-rev { background: rgba(26,26,26,0.18); }
+.bbs-y1-bar-gp  { background: var(--accent); height: 100%; }
+.bbs-y1-bar-gp::after {
+  content: ""; position: absolute; right: 0; top: 0; bottom: 0;
+  width: 2px; background: var(--accent-2);
+}
+.bbs-y1-legend {
+  display: flex; gap: 14px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--muted);
+}
+.bbs-y1-legend .dot {
+  display: inline-block; width: 8px; height: 8px;
+  margin-right: 4px; vertical-align: middle;
+}
+.bbs-y1-legend .dot.rev { background: rgba(26,26,26,0.18); border: 1px solid var(--line); }
+.bbs-y1-legend .dot.gp  { background: var(--accent); }
+
+/* Margin pill */
+.bbs-y1-pill {
+  display: inline-block;
+  font-family: var(--mono); font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; padding: 3px 10px; border-radius: 0;
+  border: 1px solid currentColor;
+}
+.bbs-y1-pill.tone-ok   { color: #0f6e56; background: #f1f6f0; }
+.bbs-y1-pill.tone-warn { color: #c08a2b; background: #faf3e5; }
+.bbs-y1-pill.tone-bad  { color: var(--accent); background: #fbeee6; }
+.bbs-y1-pill.blended   { color: var(--paper-2); background: var(--ink); border-color: var(--ink); }
+
+/* Conclusion strip */
+.bbs-y1-conclusion {
+  background: var(--ink); color: var(--paper-2);
+  padding: 14px 20px;
+  display: grid; grid-template-columns: 28px 1fr; gap: 14px; align-items: center;
+}
+.bbs-y1-conclusion-mark {
+  font-family: var(--serif); font-size: 16px; color: var(--accent);
+  line-height: 1; display: inline-block;
+}
+.bbs-y1-conclusion p {
+  font-family: var(--serif); font-size: 16px; line-height: 1.55; margin: 0;
+}
+.bbs-y1-conclusion b { color: var(--paper-2); font-weight: 600; }
+.bbs-y1-conclusion em { font-style: italic; color: var(--highlight); font-weight: 600; }
+
+/* RPL Defence (slide 09) — interactive */
+.bbs-stage-rpl { padding: 28px 56px 24px; justify-content: flex-start; }
+.bbs-stage-rpl .bbs-header { margin-bottom: 14px; }
+.bbs-stage-rpl .bbs-title { font-size: clamp(28px, 3vw, 40px); }
+.bbs-stage-rpl .bbs-sub { font-size: 14px; line-height: 1.45; margin-top: 6px; max-width: 1080px; }
+.bbs-stage-rpl .bbs-sub em { color: var(--accent); font-style: italic; font-weight: 600; }
+.bbs-stage-rpl .bbs-sub b { color: var(--ink); font-weight: 600; }
+
+/* Tone tokens used inside the slide */
+.bbs-stage-rpl .ok     { color: #0f6e56; }
+.bbs-stage-rpl .warn   { color: #b8650e; }
+.bbs-stage-rpl .danger { color: #a32d2d; }
+
+/* === Top control: slider + 4 metrics === */
+.bbs-rpl-control {
+  display: grid; grid-template-columns: 1fr 2fr; gap: 18px; align-items: stretch;
+  margin: 4px 0 14px;
+}
+.bbs-rpl-slider {
+  background: var(--paper-2); border: 1px solid var(--line);
+  padding: 14px 18px; display: flex; flex-direction: column; gap: 8px;
+}
+.bbs-rpl-slider-row {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+}
+.bbs-rpl-slider-label {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--muted); font-weight: 600;
+}
+.bbs-rpl-slider-value {
+  font-family: var(--serif); font-weight: 700; font-size: 28px;
+  letter-spacing: -0.02em; color: var(--accent); line-height: 1;
+}
+.bbs-rpl-slider-foot {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+/* Custom slider styled to deck */
+.bbs-rpl-range {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 6px; border-radius: 0;
+  outline: none; cursor: pointer;
+  background: rgba(26,26,26,0.08);
+}
+.bbs-rpl-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 18px; background: var(--ink); border: 2px solid var(--paper-2);
+  border-radius: 50%; cursor: grab; box-shadow: 0 0 0 1px var(--ink);
+}
+.bbs-rpl-range::-moz-range-thumb {
+  width: 18px; height: 18px; background: var(--ink); border: 2px solid var(--paper-2);
+  border-radius: 50%; cursor: grab; box-shadow: 0 0 0 1px var(--ink);
+}
+.bbs-rpl-range:active::-webkit-slider-thumb { cursor: grabbing; }
+
+/* 4-metric strip on the right */
+.bbs-rpl-metrics {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+}
+.bbs-rpl-metric {
+  background: var(--paper-2); border: 1px solid var(--line);
+  padding: 12px 14px; position: relative;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.bbs-rpl-metric::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--muted);
+}
+.bbs-rpl-metric.ok::before     { background: #0f6e56; }
+.bbs-rpl-metric.danger::before { background: var(--accent); }
+.bbs-rpl-metric .m-label {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted); font-weight: 600;
+}
+.bbs-rpl-metric .m-num {
+  font-family: var(--serif); font-weight: 700; font-size: 26px;
+  letter-spacing: -0.02em; line-height: 1.05; color: var(--ink); margin-top: 2px;
+}
+.bbs-rpl-metric.ok .m-num     { color: #0f6e56; }
+.bbs-rpl-metric.danger .m-num { color: var(--accent); }
+.bbs-rpl-metric .m-sub {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  letter-spacing: 0.04em;
+}
+
+/* === Two-pane: table | bars === */
+.bbs-rpl-panes {
+  display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px;
+  flex: 1 1 auto; min-height: 0; margin-bottom: 12px;
+}
+.bbs-rpl-pane {
+  background: var(--paper-2); border: 1px solid var(--line);
+  padding: 14px 18px; display: flex; flex-direction: column; min-height: 0;
+}
+.bbs-rpl-pane-head {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted); font-weight: 600;
+  margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+}
+
+.bbs-rpl-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+  flex: 1 1 auto;
+}
+.bbs-rpl-table th {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--muted); padding: 6px 8px; text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.bbs-rpl-table th:first-child { text-align: left; }
+.bbs-rpl-table td {
+  padding: 11px 8px; border-bottom: 1px dashed var(--line);
+  text-align: right; font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+.bbs-rpl-table td:first-child { text-align: left; }
+.bbs-rpl-table .ch-name {
+  font-family: var(--serif); font-weight: 600; font-size: 14px;
+  color: var(--ink); line-height: 1.15;
+}
+.bbs-rpl-table .ch-detail {
+  font-family: var(--mono); font-size: 10px; color: var(--muted);
+  letter-spacing: 0.02em; margin-top: 2px;
+}
+.bbs-rpl-table td.rpl { font-family: var(--serif); font-weight: 600; color: var(--ink); }
+.bbs-rpl-table td.ok     { color: #0f6e56; font-weight: 600; }
+.bbs-rpl-table td.warn   { color: #b8650e; font-weight: 600; }
+.bbs-rpl-table td.danger { color: var(--accent); font-weight: 600; }
+.bbs-rpl-table tr.total td {
+  background: rgba(26,26,26,0.04); border-bottom: none;
+  border-top: 2px solid var(--ink);
+}
+.bbs-rpl-table tr.total .ch-name { color: var(--ink); }
+
+/* Bars */
+.bbs-rpl-bars {
+  display: flex; flex-direction: column; gap: 12px;
+  flex: 1 1 auto; justify-content: space-between;
+  padding: 8px 0;
+}
+.bbs-rpl-bar {
+  display: grid; grid-template-columns: 130px 1fr 64px;
+  gap: 10px; align-items: center;
+}
+.bbs-rpl-bar .bar-label {
+  font-family: var(--serif); font-weight: 500; font-size: 13px;
+  color: var(--ink); line-height: 1.2;
+}
+.bbs-rpl-bar.strong .bar-label { font-weight: 700; }
+.bbs-rpl-bar .bar-track {
+  height: 28px; background: rgba(26,26,26,.05); position: relative;
+}
+.bbs-rpl-bar .bar-fill {
+  height: 100%; background: var(--muted);
+  transition: width .25s ease;
+}
+.bbs-rpl-bar.ok     .bar-fill { background: #0f6e56; }
+.bbs-rpl-bar.warn   .bar-fill { background: #b8650e; }
+.bbs-rpl-bar.danger .bar-fill { background: var(--accent); }
+.bbs-rpl-bar.strong .bar-fill { background: var(--ink); }
+.bbs-rpl-bar .bar-val {
+  font-family: var(--serif); font-weight: 600; font-size: 14px;
+  color: var(--ink); text-align: right; font-variant-numeric: tabular-nums;
+}
+
+/* Validation (slide 10) */
+.bbs-stage-validation { padding: 36px 64px 28px; justify-content: center; }
+.bbs-stage-validation .bbs-header { margin-bottom: 14px; }
+.bbs-stage-validation .bbs-title { font-size: clamp(32px, 3.6vw, 48px); }
+.bbs-stage-validation .bbs-sub { font-size: 15px; line-height: 1.5; margin-top: 8px; max-width: 1040px; }
+.bbs-stage-validation .bbs-sub em { color: var(--accent); font-style: italic; font-weight: 600; }
+
+.bbs-val {
+  display: grid; grid-template-columns: 1fr 110px 1fr; gap: 18px;
+  align-items: stretch; margin: 6px 0 22px;
+}
+.bbs-val-card {
+  position: relative;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  padding: 26px 28px 24px;
+  display: flex; flex-direction: column; gap: 10px;
+  overflow: hidden;
+}
+.bbs-val-card::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  background: var(--muted);
+}
+.bbs-val-card-us { background: var(--ink); border-color: var(--ink); color: var(--paper-2); }
+.bbs-val-card-us::before { background: var(--accent-2); }
+
+.bbs-val-tag {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.22em;
+  text-transform: uppercase; color: var(--muted); font-weight: 600;
+}
+.bbs-val-card-us .bbs-val-tag { color: var(--highlight); }
+
+.bbs-val-name {
+  font-family: var(--serif); font-weight: 600; font-size: 28px;
+  letter-spacing: -0.02em; line-height: 1.05; margin: 0;
+}
+.bbs-val-card-us .bbs-val-name { color: var(--paper-2); }
+
+.bbs-val-meta {
+  font-size: 12.5px; color: var(--muted); margin: -4px 0 4px;
+  letter-spacing: 0.01em;
+}
+.bbs-val-card-us .bbs-val-meta { color: rgba(255,252,246,.6); }
+.bbs-val-meta b { color: var(--accent); font-weight: 600; }
+
+.bbs-val-stat {
+  margin: 6px 0 6px; padding: 14px 0 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.bbs-val-card-us .bbs-val-stat { border-color: rgba(255,252,246,.18); }
+
+.bbs-val-stat-num {
+  font-family: var(--serif); font-weight: 700;
+  font-size: 72px; line-height: .85; letter-spacing: -0.04em;
+  color: var(--ink); margin: 0;
+}
+.bbs-val-stat-num sup {
+  font-size: 0.5em; font-weight: 600;
+  vertical-align: baseline; position: static; top: auto;
+  margin-left: 4px; letter-spacing: 0.02em;
+}
+.bbs-val-card-us .bbs-val-stat-num { color: var(--accent-2); }
+
+.bbs-val-stat-label {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted); margin-top: 8px;
+}
+.bbs-val-card-us .bbs-val-stat-label { color: rgba(255,252,246,.65); }
+
+.bbs-val-proof-list, .bbs-val-us-list {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.bbs-val-proof-list li, .bbs-val-us-list li {
+  font-size: 14px; line-height: 1.45; color: var(--ink-2);
+  padding-left: 16px; position: relative;
+}
+.bbs-val-proof-list li::before {
+  content: "✓"; position: absolute; left: 0; top: 0;
+  color: #0f6e56; font-weight: 700;
+}
+.bbs-val-us-list li { color: rgba(255,252,246,.85); }
+.bbs-val-us-list li::before {
+  content: "▸"; position: absolute; left: 0; top: 0;
+  color: var(--highlight); font-weight: 700;
+}
+.bbs-val-proof-list b, .bbs-val-us-list b { color: var(--ink); font-weight: 600; }
+.bbs-val-card-us .bbs-val-us-list b { color: var(--highlight); }
+
+.bbs-val-arrow {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 8px 0;
+}
+.bbs-val-arrow-mark {
+  font-family: var(--serif); font-size: 56px; line-height: 1;
+  color: var(--accent); font-weight: 600;
+}
+.bbs-val-arrow-label {
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted); text-align: center;
+  line-height: 1.5;
+}
+
+/* Trajectory */
+.bbs-traj-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px; }
+.bbs-traj-chart { flex: 1; background: var(--paper-2); border: 1px solid var(--line); padding: 12px; min-height: 320px; }
+
+/* Arrow buttons */
+.bbs-arrow {
+  position: absolute; z-index: 5;
+  top: 50%; transform: translateY(-50%);
+  background: rgba(255,252,246,0.85);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .2s ease, opacity .25s ease, border-color .2s ease;
+  box-shadow: 0 6px 20px -10px rgba(26,26,26,0.2);
+}
+.bbs-arrow:hover:not(:disabled) {
+  background: var(--ink); color: var(--paper-2); border-color: var(--ink);
+  transform: translateY(-50%) scale(1.04);
+  opacity: 1 !important;
+}
+.bbs-arrow:disabled { opacity: 0.25; cursor: not-allowed; }
+.bbs-arrow-prev { left: 24px; }
+.bbs-arrow-next { right: 24px; }
+
+/* Auto-hide on idle: fade arrows + footbar; reveal on hover at edges */
+.bbs-ui-idle .bbs-arrow { opacity: 0; pointer-events: none; }
+.bbs-ui-idle .bbs-footbar { opacity: 0.15; }
+
+/* Footbar */
+.bbs-footbar {
+  position: relative; z-index: 4;
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 32px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-2);
+  gap: 24px;
+}
+.bbs-dots { display: flex; gap: 2px; flex-wrap: nowrap; align-items: baseline; }
+.bbs-dots .dot {
+  background: none; border: 0; cursor: pointer; padding: 6px 8px;
+  display: flex; align-items: baseline; gap: 6px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted);
+  border-bottom: 2px solid transparent;
+  transition: color .2s ease, border-color .2s ease, background .2s ease;
+  white-space: nowrap;
+}
+.bbs-dots .dot:hover { color: var(--ink); background: var(--paper); }
+.bbs-dots .dot .num { color: var(--muted); }
+.bbs-dots .dot .lbl {
+  font-family: var(--serif); font-style: italic; font-size: 15px;
+  text-transform: none; letter-spacing: 0;
+  display: none;
+}
+.bbs-dots .dot.past .num { color: var(--accent); opacity: .55; }
+.bbs-dots .dot.active { color: var(--accent); border-bottom-color: var(--accent); background: var(--paper); padding: 6px 12px; }
+.bbs-dots .dot.active .num { color: var(--accent); }
+.bbs-dots .dot.active .lbl { color: var(--ink); font-weight: 600; font-style: normal; display: inline; }
+
+.bbs-hint {
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+  color: var(--muted); text-transform: uppercase;
+  white-space: nowrap;
+}
+.bbs-hint kbd {
+  font-family: var(--mono); font-size: 10px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: var(--paper);
+  padding: 2px 6px;
+  margin: 0 2px;
+  color: var(--ink);
+  border-radius: 3px;
+}
+
+/* Responsive */
+
+
+/* Imported slides from BrokerBoost_Deck.html (slides 05, 06, 08, 09, 11) */
+.bbs-stage-imported { padding: 34px 64px 28px; justify-content: flex-start; }
+.bbs-stage-imported .bbs-header { margin-bottom: 14px; max-width: 1180px; }
+.bbs-stage-imported .bbs-title { font-size: clamp(34px, 3.8vw, 54px); }
+.bbs-stage-imported .bbs-sub { font-size: 15px; line-height: 1.45; margin-top: 8px; max-width: 1060px; }
+.bbs-stage-imported .bbs-sub em { color: var(--accent); font-style: italic; font-weight: 600; }
+
+.bbs-stage-imported-product { justify-content: center; }
+.bbs-stage-imported-product .bbs-header { flex-shrink: 0; }
+.bbs-stage-imported-product .bbs-problem-footer { flex-shrink: 0; }
+.bbs-import-streams { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 1.5vw, 24px); margin: 8px 0 22px; flex: 0 0 auto; min-height: 0; align-items: stretch; }
+.bbs-import-stream { background: var(--paper-2); border: 1px solid var(--line); padding: clamp(28px, 2.6vw, 42px) clamp(22px, 2vw, 32px); display: flex; flex-direction: column; gap: clamp(12px, 1.1vw, 18px); min-height: clamp(310px, 34vh, 410px); position: relative; overflow: hidden; }
+.bbs-import-stream::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: var(--muted); opacity: .35; }
+.bbs-import-stream::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: var(--accent); opacity: .15; }
+.bbs-import-stream.accent { background: var(--ink); border-color: var(--ink); color: var(--paper-2); }
+.bbs-import-stream.accent::before { background: var(--accent-2); opacity: 1; }
+.bbs-import-stream.accent::after { background: var(--accent-2); opacity: 1; }
+.bbs-import-tag { font-family: var(--mono); font-size: clamp(10px, .78vw, 13px); letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.bbs-import-stream.accent .bbs-import-tag { color: var(--highlight); }
+.bbs-import-stream h3 { font-family: var(--serif); font-size: clamp(32px, 2.35vw, 44px); line-height: .98; font-weight: 600; margin: 0; letter-spacing: -0.03em; }
+.bbs-import-stream p { font-size: clamp(16px, 1.05vw, 20px); line-height: 1.38; color: var(--muted); margin: 0; flex: 0; }
+.bbs-import-stream.accent p { color: rgba(255,252,246,.78); }
+.bbs-import-price { margin-top: auto; border-top: 1px solid var(--line); padding-top: clamp(16px, 1.5vw, 24px); display: flex; align-items: baseline; gap: 8px; }
+.bbs-import-stream.accent .bbs-import-price { border-color: rgba(255,252,246,.18); }
+.bbs-import-price span { font-family: var(--serif); font-weight: 700; font-size: clamp(58px, 4.4vw, 84px); line-height: .82; letter-spacing: -0.055em; color: var(--ink); }
+.bbs-import-stream.accent .bbs-import-price span { color: var(--accent-2); }
+.bbs-import-price em { font-family: var(--mono); font-style: normal; font-size: clamp(12px, .85vw, 15px); color: var(--muted); }
+.bbs-import-gm { font-family: var(--mono); font-size: clamp(11px, .8vw, 14px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--ink); font-weight: 700; }
+.bbs-import-stream.accent .bbs-import-gm { color: var(--highlight); }
+
+.bbs-gate-flow { list-style: none; padding: 0; margin: 10px 0 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); }
+.bbs-gate-flow li { background: var(--paper-2); padding: 34px 30px; min-height: 240px; position: relative; }
+.bbs-gate-flow li.accent { background: var(--ink); color: var(--paper-2); }
+.bbs-gate-num { font-family: var(--mono); font-size: 13px; letter-spacing: 0.22em; color: var(--accent); }
+.bbs-gate-flow li.accent .bbs-gate-num { color: var(--highlight); }
+.bbs-gate-flow h3 { font-family: var(--serif); font-size: 34px; line-height: 1.02; font-weight: 600; margin: 28px 0 14px; letter-spacing: -0.02em; }
+.bbs-gate-flow p { font-size: 17px; line-height: 1.5; color: var(--muted); margin: 0; }
+.bbs-gate-flow li.accent p { color: rgba(255,252,246,.75); }
+.bbs-gate-arrow { position: absolute; right: -26px; top: 50%; transform: translateY(-50%); z-index: 2; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; background: var(--accent); color: var(--paper-2); font-family: var(--serif); font-size: 34px; line-height: 1; }
+.bbs-gate-quote { background: var(--paper-2); border: 1px solid var(--ink); display: grid; grid-template-columns: 62px 1fr; gap: 18px; padding: 28px 34px; align-items: start; }
+.bbs-gate-quote span { font-family: var(--serif); font-size: 100px; line-height: .55; color: var(--accent); }
+.bbs-gate-quote p { font-family: var(--serif); font-size: 27px; line-height: 1.28; margin: 0; color: var(--ink-2); }
+.bbs-gate-quote em { color: var(--accent); font-style: italic; }
+
+.bbs-stage-impact { justify-content: center; }
+.bbs-stage-impact .bbs-header { flex-shrink: 0; }
+.bbs-stage-impact .bbs-problem-footer { flex-shrink: 0; }
+.bbs-impact-layers { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(14px, 1.5vw, 24px); margin: 8px 0 22px; flex: 0 0 auto; min-height: 0; align-items: stretch; }
+.bbs-impact-layer { background: var(--paper-2); border: 1px solid var(--line); padding: clamp(28px, 2.6vw, 42px) clamp(24px, 2.2vw, 34px); display: flex; flex-direction: column; gap: clamp(14px, 1.3vw, 20px); min-height: clamp(300px, 32vh, 390px); position: relative; overflow: hidden; }
+.bbs-impact-layer::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: var(--accent); opacity: .18; }
+.bbs-impact-layer.accent { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+.bbs-impact-layer.accent::after { opacity: 1; background: var(--accent-2); }
+.bbs-impact-num { font-family: var(--mono); font-size: clamp(11px, .85vw, 14px); letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); }
+.bbs-impact-layer.accent .bbs-impact-num { color: var(--highlight); }
+.bbs-impact-layer h3 { font-family: var(--serif); font-size: clamp(32px, 2.4vw, 46px); line-height: .98; font-weight: 600; margin: 0; letter-spacing: -0.03em; }
+.bbs-impact-layer p { font-size: clamp(17px, 1.15vw, 22px); line-height: 1.38; color: var(--muted); margin: 0; flex: 0; }
+.bbs-impact-layer.accent p { color: rgba(255,252,246,.78); }
+.bbs-impact-layer span:last-child { margin-top: auto; align-self: flex-start; font-family: var(--mono); font-size: clamp(10px, .75vw, 12px); letter-spacing: .18em; text-transform: uppercase; padding: 10px 12px; background: var(--paper); color: var(--ink); border: 1px solid var(--line); }
+.bbs-impact-layer.accent span:last-child { background: var(--accent); color: var(--paper-2); border-color: var(--accent); }
+
+.bbs-stage-revmodel { padding-top: 26px; }
+.bbs-stage-revmodel .bbs-header { margin-bottom: 10px; }
+.bbs-stage-revmodel .bbs-title { font-size: clamp(30px, 3.2vw, 44px); }
+.bbs-stage-revmodel .bbs-sub { font-size: 14px; margin-top: 6px; }
+.bbs-rev-formula { display: grid; grid-template-columns: 1.1fr .9fr; gap: 10px; margin: 0 0 10px; }
+.bbs-rev-formula > div { background: var(--ink); color: var(--paper-2); border: 1px solid var(--ink); padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; }
+.bbs-rev-formula span { font-family: var(--mono); font-size: 9.5px; letter-spacing: .2em; text-transform: uppercase; color: var(--highlight); }
+.bbs-rev-formula b { font-family: var(--serif); font-size: 20px; line-height: 1.1; letter-spacing: -0.01em; font-weight: 600; }
+.bbs-revmodel-detail { border: 1px solid var(--line); background: var(--line); display: flex; flex-direction: column; gap: 1px; }
+.bbs-revmodel-head,
+.bbs-revmodel-detail-row { display: grid; grid-template-columns: 1.35fr repeat(3, 1fr); gap: 1px; background: var(--line); }
+.bbs-revmodel-head > div { background: var(--paper); padding: 8px 14px; font-family: var(--mono); font-size: 9.5px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+.bbs-revmodel-section { background: var(--paper-2); padding: 9px 14px; display: flex; align-items: center; gap: 10px; border-left: 3px solid var(--accent); }
+.bbs-revmodel-section.market { background: #fff6ed; }
+.bbs-revmodel-section span { width: 22px; height: 22px; border-radius: 999px; display: grid; place-items: center; background: var(--accent); color: var(--paper-2); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+.bbs-revmodel-section b { font-family: var(--serif); font-size: 18px; letter-spacing: -0.01em; }
+.bbs-revmodel-detail-row > div { background: var(--paper-2); padding: 9px 14px; min-height: 48px; display: flex; align-items: center; font-family: var(--serif); font-size: 24px; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); }
+.bbs-revmodel-detail-row.revenue > div:not(.driver) { color: var(--accent); }
+.bbs-revmodel-detail-row .driver { align-items: flex-start; flex-direction: column; justify-content: center; gap: 2px; }
+.bbs-revmodel-detail-row .driver strong { font-family: var(--sans); font-size: 14px; line-height: 1.1; letter-spacing: 0; font-weight: 700; color: var(--ink); }
+.bbs-revmodel-detail-row .driver small { font-family: var(--serif); font-style: italic; font-size: 12.5px; line-height: 1.2; color: var(--muted); font-weight: 400; }
+.bbs-revmodel-detail-row.total > div { background: var(--ink); color: var(--paper-2); min-height: 56px; }
+.bbs-revmodel-detail-row.total > div:not(.driver) { color: var(--accent-2); font-size: 30px; }
+.bbs-revmodel-detail-row.total .driver strong { color: var(--paper-2); }
+.bbs-revmodel-detail-row.total .driver small { color: rgba(255,252,246,.62); }
+.bbs-rev-calc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+.bbs-rev-calc-grid article { background: var(--paper-2); border: 1px solid var(--line); padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.bbs-rev-calc-grid span { font-family: var(--mono); font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.bbs-rev-calc-grid code { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+.bbs-rev-calc-grid b { font-family: var(--serif); font-size: 24px; line-height: 1; color: var(--accent); letter-spacing: -0.02em; }
+
+.bbs-stage-gantt { padding: 34px 54px 30px; justify-content: flex-start; gap: 14px; }
+.bbs-stage-gantt .bbs-header { margin-bottom: 0; }
+.bbs-stage-gantt .bbs-title { font-size: clamp(38px, 4.4vw, 64px); }
+.bbs-stage-gantt .bbs-sub { max-width: 1040px; font-size: 14px; line-height: 1.35; margin-top: 6px; }
+.bbs-gantt-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; flex-wrap: wrap; flex-shrink: 0; }
+.bbs-gantt-legend { display: flex; gap: 10px 16px; flex-wrap: wrap; justify-content: flex-end; max-width: 620px; }
+.bbs-gantt-lg { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); font-weight: 700; }
+.bbs-gantt-lg i { width: 18px; height: 11px; border-radius: 3px; display: inline-block; }
+.bbs-gantt-lg i.be { background: #1A1464; }
+.bbs-gantt-lg i.fe { background: #7C3AED; }
+.bbs-gantt-lg i.infra { background: #0D9488; }
+.bbs-gantt-lg i.api { background: #E8451A; }
+.bbs-gantt-lg i.qa { background: #9BA1B0; }
+.bbs-gantt { width: 100%; flex: 1; min-height: 0; background: var(--paper-2); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 1fr; align-content: start; box-shadow: 0 28px 80px rgba(29, 27, 23, .08); }
+.bbs-gantt-week-head, .bbs-gantt-row { display: grid; grid-template-columns: 235px 1fr; }
+.bbs-gantt-task-col { background: var(--ink); border-right: 1px solid rgba(255,255,255,.14); }
+.bbs-gantt-weeks { display: grid; grid-template-columns: repeat(12, 1fr); background: var(--ink); }
+.bbs-gantt-week { position: relative; min-height: 46px; padding-top: 8px; text-align: center; color: var(--paper-2); border-left: 1px solid rgba(255,255,255,.13); font-family: var(--mono); font-size: 12px; font-weight: 800; }
+.bbs-gantt-week small { display: block; margin-top: 2px; color: rgba(255,252,246,.55); font-size: 8px; letter-spacing: .12em; text-transform: uppercase; }
+.bbs-gantt-week.mvp, .bbs-gantt-week.beta, .bbs-gantt-week.full { background: rgba(255,255,255,.08); }
+.bbs-gantt-milestone { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); padding: 2px 5px; border-radius: 999px; color: white; font-size: 7px; line-height: 1; letter-spacing: .08em; white-space: nowrap; }
+.bbs-gantt-milestone.mvp { background: #7C3AED; }
+.bbs-gantt-milestone.beta { background: #E8451A; }
+.bbs-gantt-milestone.full { background: #0D9488; }
+.bbs-gantt-section { display: flex; align-items: center; min-height: 24px; padding-left: 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--paper); }
+.bbs-gantt-section span { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; font-weight: 800; }
+.bbs-gantt-section.be span { color: #1A1464; }
+.bbs-gantt-section.fe span { color: #7C3AED; }
+.bbs-gantt-section.api span { color: #E8451A; }
+.bbs-gantt-section.infra span { color: #0D9488; }
+.bbs-gantt-row { min-height: 28px; border-bottom: 1px solid rgba(66, 61, 51, .12); }
+.bbs-gantt-task { padding: 4px 12px 4px 18px; background: var(--paper-2); border-right: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.bbs-gantt-task strong { font-family: var(--sans); font-size: 11px; line-height: 1.05; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bbs-gantt-task small { font-family: var(--serif); font-style: italic; font-size: 10px; line-height: 1.05; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bbs-gantt-bars { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); align-items: center; min-width: 0; background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(8.333% - 1px), rgba(66,61,51,.12) calc(8.333% - 1px), rgba(66,61,51,.12) 8.333%); }
+.bbs-gantt-bar { height: 17px; margin: 0 2px; border-radius: 999px; display: flex; align-items: center; justify-content: center; color: white; font-family: var(--mono); font-size: 7.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.bbs-gantt-bar.be { background: #1A1464; }
+.bbs-gantt-bar.fe { background: #7C3AED; }
+.bbs-gantt-bar.api { background: #E8451A; }
+.bbs-gantt-bar.infra { background: #0D9488; }
+.bbs-gantt-bar.qa { background: #9BA1B0; }
+
+
+@media (max-width: 1100px) {
+  .bbs-stage { padding: 40px 56px; }
+  .bbs-grid-4 { grid-template-columns: 1fr 1fr; }
+  .bbs-tiers, .bbs-problems, .bbs-solutions { grid-template-columns: 1fr; }
+  .bbs-val { grid-template-columns: 1fr; }
+  .bbs-val-arrow { flex-direction: row; padding: 4px 0; }
+  .bbs-val-arrow-mark { transform: rotate(90deg); font-size: 36px; }
+  .bbs-product { grid-template-columns: 1fr; }
+  .bbs-product-tabs { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+  .bbs-product-tab { min-width: 200px; border-right: 1px solid var(--line); border-bottom: 0; }
+  .bbs-moat { grid-template-columns: 1fr 1fr; }
+  .bbs-arrow { width: 44px; height: 44px; }
+  .bbs-arrow-prev { left: 12px; } .bbs-arrow-next { right: 12px; }
+  .bbs-dots .dot .lbl { display: none; }
+  .bbs-hint { display: none; }
+}
+@media (max-width: 720px) {
+  .bbs-stage { padding: 28px 24px; }
+  .bbs-topbar { padding: 12px 18px; grid-template-columns: auto 1fr auto; }
+  .bbs-crumb .label { display: none; }
+  .bbs-moat { grid-template-columns: 1fr; }
+}
+
+/* ===== GTM Slide (10) ===== */
+.bbs-stage-gtm { padding: 28px 56px 24px; justify-content: flex-start; }
+.bbs-stage-gtm .bbs-header { margin-bottom: 10px; }
+.bbs-stage-gtm .bbs-title { font-size: clamp(28px, 3vw, 40px); }
+.bbs-stage-gtm .bbs-sub { font-size: 14px; line-height: 1.45; margin-top: 6px; max-width: 1080px; }
+
+.bbs-gtm { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.bbs-gtm-section { background: var(--paper-2); border: 1px solid var(--line); padding: 14px 18px; }
+.bbs-gtm-sechead { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.bbs-gtm-sechead h3 { font-family: var(--serif); font-size: 18px; font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.bbs-gtm-num { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); }
+.bbs-gtm-tam { font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--muted); letter-spacing: 0.12em; }
+.bbs-gtm-subhead { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 10px; }
+
+/* KPI cards */
+.bbs-gtm-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.bbs-gtm-kpi { background: var(--paper); border: 1px solid var(--line); padding: 14px 16px; display: flex; flex-direction: column; gap: 3px; }
+.bbs-gtm-kpi.accent { background: var(--ink); border-color: var(--ink); }
+.bbs-gtm-kpi-val { font-family: var(--serif); font-weight: 700; font-size: clamp(22px, 2.5vw, 36px); line-height: 1; color: var(--ink); }
+.bbs-gtm-kpi-val.accent { color: var(--accent-2); }
+.bbs-gtm-kpi.accent .bbs-gtm-kpi-val { color: var(--accent-2); }
+.bbs-gtm-kpi-lbl { font-family: var(--mono); font-size: clamp(8px, 0.8vw, 11px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.bbs-gtm-kpi-sub { font-family: var(--serif); font-style: italic; font-size: clamp(11px, 1vw, 14px); color: var(--muted); }
+.bbs-gtm-kpi.accent .bbs-gtm-kpi-lbl { color: var(--highlight); }
+.bbs-gtm-kpi.accent .bbs-gtm-kpi-sub { color: rgba(255,252,246,.7); }
+
+/* Channels */
+.bbs-gtm-channels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+.bbs-gtm-channel { background: var(--paper); border: 1px solid var(--line); padding: 10px 12px; }
+.bbs-gtm-ch-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+.bbs-gtm-ch-name { font-family: var(--serif); font-weight: 600; font-size: 14px; }
+.bbs-gtm-ch-share { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--accent); }
+.bbs-gtm-ch-bar { height: 3px; background: var(--line); margin-bottom: 6px; overflow: hidden; }
+.bbs-gtm-ch-bar span { display: block; height: 100%; background: var(--accent); }
+.bbs-gtm-ch-detail { font-size: 11px; color: var(--muted); line-height: 1.35; margin-bottom: 4px; }
+.bbs-gtm-ch-brokers { font-family: var(--mono); font-size: 10px; color: var(--ink); font-weight: 600; }
+
+/* Revenue M3 */
+.bbs-gtm-rev-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bbs-gtm-rev-card { background: var(--paper); border: 1px solid var(--line); padding: 12px 14px; }
+.bbs-gtm-rev-card.accent { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+.bbs-gtm-rev-card .lbl { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.bbs-gtm-rev-card.accent .lbl { color: var(--highlight); }
+.bbs-gtm-rev-card .val { font-family: var(--serif); font-weight: 700; font-size: 28px; line-height: 1; margin: 4px 0; }
+.bbs-gtm-rev-card.accent .val { color: var(--accent-2); }
+.bbs-gtm-rev-card .sub { font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--muted); }
+.bbs-gtm-rev-card.accent .sub { color: rgba(255,252,246,.7); }
+
+
+/* ===== Unit Economics Slide (11) ===== */
+.bbs-stage-unitecon { padding: 28px 56px 24px; justify-content: flex-start; }
+.bbs-stage-unitecon .bbs-header { margin-bottom: 10px; flex-shrink: 0; }
+.bbs-stage-unitecon .bbs-title { font-size: clamp(28px, 3vw, 40px); }
+.bbs-stage-unitecon .bbs-sub { font-size: 14px; line-height: 1.45; margin-top: 6px; max-width: 1080px; }
+
+.bbs-ue { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+
+/* Funnel */
+.bbs-ue-funnel-wrap { background: var(--paper-2); border: 1px solid var(--line); padding: 12px 18px; flex-shrink: 0; }
+.bbs-ue-funnel-title { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.bbs-ue-funnel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bbs-ue-fstep { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.bbs-ue-fstep-pct { font-family: var(--serif); font-weight: 700; font-size: clamp(16px, 2vw, 28px); color: var(--accent); }
+.bbs-ue-fstep-lbl { font-family: var(--mono); font-size: clamp(8px, 0.8vw, 11px); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); text-align: center; }
+.bbs-ue-fstep-sub { font-family: var(--mono); font-size: clamp(9px, 0.9vw, 12px); color: var(--muted); }
+.bbs-ue-fstep-arrow { font-size: clamp(12px, 1.2vw, 18px); color: var(--accent); opacity: 0.4; }
+.bbs-ue-netpay { font-family: var(--serif); font-style: italic; font-size: clamp(12px, 1.2vw, 16px); color: var(--ink-2); margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--line); }
+
+/* Cards */
+.bbs-ue-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex: 1; min-height: 0; }
+.bbs-ue-card { background: var(--paper-2); border: 1px solid var(--line); padding: clamp(10px, 1.5vw, 18px) clamp(12px, 1.5vw, 20px); display: flex; flex-direction: column; gap: clamp(8px, 1vw, 14px); }
+.bbs-ue-card-icon { font-family: var(--serif); font-size: clamp(22px, 2.5vw, 36px); font-weight: 700; color: var(--accent); line-height: 1; flex-shrink: 0; }
+.bbs-ue-card-body { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.bbs-ue-card-lbl { font-family: var(--mono); font-size: clamp(8px, 0.8vw, 11px); letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.bbs-ue-card-val { font-family: var(--serif); font-weight: 700; font-size: clamp(22px, 2.8vw, 42px); line-height: 1; margin: clamp(2px, 0.4vw, 6px) 0; color: var(--ink); }
+.bbs-ue-card-val.accent { color: var(--accent); }
+.bbs-ue-card-val.ok { color: #0f6e56; }
+.bbs-ue-card-val .unit { font-family: var(--mono); font-size: clamp(10px, 1vw, 14px); font-weight: 500; color: var(--muted); }
+.bbs-ue-card-sub { font-size: clamp(9px, 0.85vw, 12px); color: var(--muted); line-height: 1.35; margin-top: clamp(2px, 0.3vw, 6px); }
+.bbs-ue-card em { color: var(--accent); font-style: italic; }
+
+/* Churn row */
+.bbs-ue-churn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; flex-shrink: 0; }
+.bbs-ue-churn-item { background: var(--paper-2); border: 1px solid var(--line); padding: clamp(8px, 1vw, 14px) clamp(10px, 1.2vw, 16px); display: flex; flex-direction: column; gap: 2px; }
+.bbs-ue-churn-item .lbl { font-family: var(--mono); font-size: clamp(8px, 0.8vw, 11px); letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+.bbs-ue-churn-item .val { font-family: var(--serif); font-weight: 700; font-size: clamp(18px, 2vw, 30px); color: var(--ink); }
+.bbs-ue-churn-item .val.ok { color: #0f6e56; }
+.bbs-ue-churn-item .sub { font-size: clamp(9px, 0.85vw, 12px); color: var(--muted); }
+
+
+/* ===== ARR Projection Slide (12) ===== */
+.bbs-stage-arr { padding: 28px 56px 24px; justify-content: flex-start; }
+.bbs-stage-arr .bbs-header { margin-bottom: 10px; }
+.bbs-stage-arr .bbs-title { font-size: clamp(28px, 3vw, 40px); }
+.bbs-stage-arr .bbs-sub { font-size: 14px; line-height: 1.45; margin-top: 6px; max-width: 1080px; }
+
+.bbs-arr { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+
+/* Year cards */
+.bbs-arr-years { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.bbs-arr-year { background: var(--paper-2); border: 1px solid var(--line); padding: 14px 16px; }
+.bbs-arr-year.accent { background: var(--ink); color: var(--paper-2); border-color: var(--ink); }
+.bbs-arr-yr-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+.bbs-arr-year.accent .bbs-arr-yr-label { color: var(--highlight); }
+.bbs-arr-yr-val { font-family: var(--serif); font-weight: 700; font-size: 36px; line-height: 1; margin: 4px 0; }
+.bbs-arr-year.accent .bbs-arr-yr-val { color: var(--accent-2); }
+.bbs-arr-yr-sub { font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 8px; }
+.bbs-arr-year.accent .bbs-arr-yr-sub { color: rgba(255,252,246,.6); }
+.bbs-arr-yr-rate { font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--muted); margin-bottom: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.bbs-arr-year.accent .bbs-arr-yr-rate { color: rgba(255,252,246,.7); border-color: rgba(255,252,246,.18); }
+.bbs-arr-yr-details { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--ink-2); }
+.bbs-arr-year.accent .bbs-arr-yr-details { color: rgba(255,252,246,.85); }
+.bbs-arr-yr-details span { font-weight: 600; color: var(--ink); }
+.bbs-arr-year.accent .bbs-arr-yr-details span { color: var(--highlight); }
+
+/* Quarterly table */
+.bbs-arr-table-wrap { background: var(--paper-2); border: 1px solid var(--line); padding: 12px 16px; }
+.bbs-arr-table-head { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.bbs-arr-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.bbs-arr-table th { font-family: var(--mono); font-size: 9px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); padding: 5px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+.bbs-arr-table th:first-child { text-align: left; }
+.bbs-arr-table td { padding: 7px 8px; text-align: right; border-bottom: 1px dashed var(--line); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bbs-arr-table td:first-child { text-align: left; }
+.bbs-arr-table td.num { font-family: var(--serif); font-weight: 500; color: var(--ink); }
+.bbs-arr-table td.num.arr { color: var(--accent); font-weight: 700; }
+
+/* ARR progression bars */
+.bbs-arr-prog { display: flex; flex-direction: column; gap: 6px; }
+.bbs-arr-prog-row { display: grid; grid-template-columns: 60px 1fr; gap: 10px; align-items: center; }
+.bbs-arr-prog-lbl { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--ink); text-align: right; }
+.bbs-arr-prog-track { height: 28px; background: var(--paper); border: 1px solid var(--line); position: relative; }
+.bbs-arr-prog-fill { height: 100%; background: var(--accent); display: flex; align-items: center; padding-left: 8px; transition: width .6s ease; }
+.bbs-arr-prog-fill span { font-family: var(--serif); font-weight: 700; font-size: 13px; color: var(--paper-2); white-space: nowrap; }
+
+/* Assumptions */
+.bbs-arr-assumptions { background: var(--paper-2); border: 1px solid var(--line); padding: 12px 16px; }
+.bbs-arr-assum-head { font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.bbs-arr-assum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 16px; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+
+    `}</style>
+  );
+}
+
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<BrokerBoostSlides />);
+    </script>
+  </body>
+</html>
